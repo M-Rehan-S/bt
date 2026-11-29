@@ -38,6 +38,7 @@ func announceLoop(
 	client := &http.Client{Timeout: announceTimeout}
 	interval := defaultAnnounceInterval
 	startedSent := false
+	failCount := 0 // consecutive announce failures
 
 	for {
 		event := ""
@@ -50,7 +51,7 @@ func announceLoop(
 		reqURL, err := buildAnnounceURL(trackerURL, infoHash, peerID, listenPort, snap.UpBytes, snap.DownBytes, left, event)
 		if err != nil {
 			if diagOut != nil {
-				fmt.Fprintf(diagOut, "[%s] invalid tracker URL %q: %v\n", name, trackerURL, err)
+				fmt.Fprintf(diagOut, "%s [%s] invalid tracker URL %q: %v\n", diagTS(), name, trackerURL, err)
 			}
 			return
 		}
@@ -60,10 +61,12 @@ func announceLoop(
 			if ctx.Err() != nil {
 				return
 			}
-			if diagOut != nil {
-				fmt.Fprintf(diagOut, "[%s] announce failed: %v\n", name, err)
+			failCount++
+			if diagOut != nil && (failCount == 1 || failCount%10 == 0) {
+				fmt.Fprintf(diagOut, "%s [%s] announce failed (#%d): %v\n", diagTS(), name, failCount, err)
 			}
 		} else {
+			failCount = 0
 			startedSent = true
 			if nextInterval > 0 {
 				interval = nextInterval
@@ -152,5 +155,10 @@ func doAnnounce(ctx context.Context, client *http.Client, reqURL string) ([]stri
 	return tracker.DecodePeers([]byte(peersStr)), nextInterval, nil
 }
 
-// Keep os referenced if needed? Actually os.Stderr is passed from swarm.go.
+// diagTS returns the current time as "15:04:05.000" for diagnostic lines.
+func diagTS() string {
+	return time.Now().Format("15:04:05.000")
+}
+
+// Keep os referenced — os.Stderr is passed in from swarm.go.
 var _ = os.Stderr

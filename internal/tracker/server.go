@@ -116,8 +116,9 @@ func (s *Server) handleAnnounce(w http.ResponseWriter, r *http.Request) {
 		if ip4 != nil {
 			ipStr = ip4.String()
 		}
-		fmt.Fprintf(s.logOut, "announce info_hash=%x peer_id=%x addr=%s:%d event=%q left=%s peers=%d\n",
-			infoHash, peerID[:8], ipStr, portNum, q.Get("event"), q.Get("left"), len(addrs))
+		fmt.Fprintf(s.logOut, "%s announce info_hash=%x peer_id=...%x addr=%s:%d event=%q left=%s peers=%d\n",
+			time.Now().Format("15:04:05.000"),
+			infoHash, peerID[16:], ipStr, portNum, q.Get("event"), q.Get("left"), len(addrs))
 	}
 
 	resp, err := bencode.Encode(map[string]interface{}{

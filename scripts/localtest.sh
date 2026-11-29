@@ -174,9 +174,12 @@ get_start_ns() {
     grep '"ev":"start"' "$log" 2>/dev/null | head -1 | grep -oP '"t_ns":\K[0-9]+'
 }
 
+FILE_SIZE=52428800   # 50 MiB
+BLOCK_SIZE=16384
+
 echo ""
 echo "=== Summary Table ==="
-printf "%-10s  %12s  %12s  %10s\n" "PEER" "down_bytes" "up_bytes" "time(s)"
+printf "%-10s  %12s  %12s  %12s  %10s\n" "PEER" "down_bytes" "discarded" "up_bytes" "time(s)"
 
 # T0 = earliest start t_ns among leechers
 T0=""
@@ -202,6 +205,7 @@ for i in $(seq 0 $((N-1))); do
 
     down_bytes=${down_bytes:-0}
     up_bytes=${up_bytes:-0}
+    discarded=$((down_bytes - FILE_SIZE))
     TOTAL_DOWN=$((TOTAL_DOWN + down_bytes))
     TOTAL_UP=$((TOTAL_UP + up_bytes))
 
@@ -212,7 +216,7 @@ for i in $(seq 0 $((N-1))); do
         elapsed_s="N/A"
     fi
 
-    printf "%-10s  %12s  %12s  %10s\n" "$name" "$down_bytes" "$up_bytes" "$elapsed_s"
+    printf "%-10s  %12s  %12s  %12s  %10s\n" "$name" "$down_bytes" "$discarded" "$up_bytes" "$elapsed_s"
 done
 
 # seed stats
@@ -223,18 +227,64 @@ if [[ -f "$SEED_LOG" ]]; then
     seed_down=${seed_down:-0}
     seed_up=${seed_up:-0}
     TOTAL_UP=$((TOTAL_UP + seed_up))
-    printf "%-10s  %12s  %12s  %10s\n" "seed" "$seed_down" "$seed_up" "--"
+    printf "%-10s  %12s  %12s  %12s  %10s\n" "seed" "$seed_down" "--" "$seed_up" "--"
 fi
 
 echo ""
 printf "Total down_bytes (leechers): %s\n" "$TOTAL_DOWN"
 printf "Total up_bytes   (all):      %s\n" "$TOTAL_UP"
 
+# ── invariant checks ─────────────────────────────────────────────────────────
+echo ""
+echo "=== Invariant Checks ==="
+INV_PASS=0
+INV_FAIL=0
+
+check_inv() {
+    local label="$1" ok="$2" detail="$3"
+    if [[ "$ok" -eq 1 ]]; then
+        printf "  PASS  %s\n" "$label"
+        INV_PASS=$((INV_PASS+1))
+    else
+        printf "  FAIL  %s  (%s)\n" "$label" "$detail"
+        INV_FAIL=$((INV_FAIL+1))
+    fi
+}
+
+for i in $(seq 0 $((N-1))); do
+    name="l$((i+1))"
+    log="${LEECHER_LOGS[$i]}"
+    last_stats=$(get_last_stats "$log")
+    down_bytes=$(get_field "$last_stats" "down_bytes")
+    down_bytes=${down_bytes:-0}
+    surplus=$((down_bytes - FILE_SIZE))
+
+    # down_bytes >= file size
+    if [[ "$down_bytes" -ge "$FILE_SIZE" ]]; then ok=1; else ok=0; fi
+    check_inv "$name: down_bytes(${down_bytes}) >= FILE_SIZE(${FILE_SIZE})" "$ok" "deficit=$((FILE_SIZE - down_bytes))"
+
+    # surplus is a multiple of BLOCK_SIZE
+    if [[ $((surplus % BLOCK_SIZE)) -eq 0 ]]; then ok=1; else ok=0; fi
+    check_inv "$name: discarded(${surplus}) % BLOCK_SIZE == 0" "$ok" "remainder=$((surplus % BLOCK_SIZE))"
+done
+
+# Σup_bytes >= Σdown_bytes
+if [[ "$TOTAL_UP" -ge "$TOTAL_DOWN" ]]; then ok=1; else ok=0; fi
+check_inv "Σup_bytes(${TOTAL_UP}) >= Σdown_bytes(${TOTAL_DOWN})" "$ok" "deficit=$((TOTAL_DOWN - TOTAL_UP))"
+
+# difference is a multiple of BLOCK_SIZE
+up_down_diff=$((TOTAL_UP - TOTAL_DOWN))
+if [[ $((up_down_diff % BLOCK_SIZE)) -eq 0 ]]; then ok=1; else ok=0; fi
+check_inv "Σup - Σdown(${up_down_diff}) % BLOCK_SIZE == 0" "$ok" "remainder=$((up_down_diff % BLOCK_SIZE))"
+
 # ── final verdict ─────────────────────────────────────────────────────────────
 echo ""
-if [[ "$FAIL" -eq 0 ]]; then
-    echo "RESULT: PASS ($PASS/$N leechers verified)"
-else
+if [[ "$FAIL" -eq 0 && "$INV_FAIL" -eq 0 ]]; then
+    echo "RESULT: PASS ($PASS/$N sha1sums OK, $INV_PASS invariants OK)"
+elif [[ "$FAIL" -gt 0 ]]; then
     echo "RESULT: FAIL ($FAIL/$N leechers failed sha1sum)"
+    exit 1
+else
+    echo "RESULT: FAIL (sha1sums OK but $INV_FAIL invariants failed)"
     exit 1
 fi
