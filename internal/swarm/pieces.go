@@ -28,22 +28,169 @@ type blockKey struct {
 
 type pieceDownload struct {
 	state          pieceStatus
-	owner          *peerConn
+	owner          [20]byte
+	assigned       bool
 	buf            []byte
-	blocksDone     []bool
-	nextBlock      int
+	blocks         []blockDownload
 	receivedBlocks int
 	totalBlocks    int
 }
 
-func (p *pieceDownload) reset() {
+type blockStatus uint8
+
+const (
+	blockMissing blockStatus = iota
+	blockRequested
+	blockReceived
+)
+
+type blockDownload struct {
+	state blockStatus
+	owner [20]byte
+}
+
+// pieceBook contains only download bookkeeping. It has no sockets or goroutines,
+// so its transitions can be tested independently from networking.
+type pieceBook struct {
+	pieces []pieceDownload
+	sizes  []int
+}
+
+func newPieceBook(numPieces int, seed bool) *pieceBook {
+	return &pieceBook{pieces: initPieces(numPieces, seed), sizes: make([]int, numPieces)}
+}
+
+func (p *pieceDownload) clear() {
 	p.state = pieceNeeded
-	p.owner = nil
+	p.owner = [20]byte{}
+	p.assigned = false
 	p.buf = nil
-	p.blocksDone = nil
-	p.nextBlock = 0
+	p.blocks = nil
 	p.receivedBlocks = 0
 	p.totalBlocks = 0
+}
+
+// assign starts or resumes a piece while retaining any blocks already received.
+func (b *pieceBook) assign(idx int, owner [20]byte, size int) bool {
+	if idx < 0 || idx >= len(b.pieces) {
+		return false
+	}
+	p := &b.pieces[idx]
+	if p.state == pieceDone || (p.assigned && p.owner != owner) {
+		return false
+	}
+	b.sizes[idx] = size
+	if p.buf == nil {
+		p.buf = make([]byte, size)
+		p.totalBlocks = numBlocksInPiece(size)
+		p.blocks = make([]blockDownload, p.totalBlocks)
+	}
+	p.state = pieceInProgress
+	p.owner = owner
+	p.assigned = true
+	return true
+}
+
+func (b *pieceBook) nextMissing(idx int, owner [20]byte) (int, bool) {
+	if idx < 0 || idx >= len(b.pieces) {
+		return 0, false
+	}
+	p := &b.pieces[idx]
+	if !p.assigned || p.owner != owner {
+		return 0, false
+	}
+	for i := range p.blocks {
+		if p.blocks[i].state == blockMissing {
+			p.blocks[i] = blockDownload{state: blockRequested, owner: owner}
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+func (b *pieceBook) hasMissing(idx int, owner [20]byte) bool {
+	if idx < 0 || idx >= len(b.pieces) {
+		return false
+	}
+	p := &b.pieces[idx]
+	if !p.assigned || p.owner != owner {
+		return false
+	}
+	for i := range p.blocks {
+		if p.blocks[i].state == blockMissing {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *pieceBook) candidates(peerHas wire.Bitfield) []int {
+	var out []int
+	for i := range b.pieces {
+		p := &b.pieces[i]
+		if p.state != pieceDone && !p.assigned && peerHas.Has(i) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// release makes a peer's requested blocks missing and the partial piece
+// assignable again. Received blocks and their bytes remain intact.
+func (b *pieceBook) release(owner [20]byte) []blockKey {
+	var released []blockKey
+	for idx := range b.pieces {
+		p := &b.pieces[idx]
+		for blockIdx := range p.blocks {
+			blk := &p.blocks[blockIdx]
+			if blk.state == blockRequested && blk.owner == owner {
+				blk.state = blockMissing
+				blk.owner = [20]byte{}
+				released = append(released, blockKey{idx: uint32(idx), begin: uint32(blockIdx * maxBlockLen)})
+			}
+		}
+		if p.assigned && p.owner == owner {
+			p.assigned = false
+			p.owner = [20]byte{}
+			p.state = pieceNeeded
+		}
+	}
+	return released
+}
+
+// accept stores a block whenever its piece is unfinished and that block has
+// not already been received, regardless of which peer's request produced it.
+func (b *pieceBook) accept(idx int, begin int, data []byte) (bool, bool) {
+	if idx < 0 || idx >= len(b.pieces) {
+		return false, false
+	}
+	p := &b.pieces[idx]
+	if p.state == pieceDone || begin < 0 || begin%maxBlockLen != 0 {
+		return false, false
+	}
+	if p.buf == nil {
+		size := b.sizes[idx]
+		if size <= 0 {
+			return false, false
+		}
+		p.buf = make([]byte, size)
+		p.totalBlocks = numBlocksInPiece(size)
+		p.blocks = make([]blockDownload, p.totalBlocks)
+	}
+	blockIdx := begin / maxBlockLen
+	if blockIdx >= len(p.blocks) || p.blocks[blockIdx].state == blockReceived || len(data) != blockSize(len(p.buf), blockIdx) {
+		return false, false
+	}
+	copy(p.buf[begin:begin+len(data)], data)
+	p.blocks[blockIdx] = blockDownload{state: blockReceived}
+	p.receivedBlocks++
+	return true, p.receivedBlocks == p.totalBlocks
+}
+
+func (b *pieceBook) hashFailed(idx int) {
+	if idx >= 0 && idx < len(b.pieces) {
+		b.pieces[idx].clear()
+	}
 }
 
 func numBlocksInPiece(pieceSize int) int {
@@ -92,14 +239,16 @@ func (c *coordinator) fillPipeline(ps *peerState) {
 		if idx < 0 {
 			return
 		}
-		p := &c.pieces[idx]
 		psize := c.store.PieceSize(idx)
-		blockIdx := p.nextBlock
+		blockIdx, ok := c.book.nextMissing(idx, ps.peerID)
+		if !ok {
+			ps.currentPiece = -1
+			continue
+		}
 		begin := uint32(blockIdx * maxBlockLen)
 		length := uint32(blockSize(psize, blockIdx))
 
 		key := blockKey{idx: uint32(idx), begin: begin}
-		p.nextBlock++
 		now := time.Now()
 		ps.inflight[key] = now
 		ps.lastRequestAt = now
@@ -113,19 +262,14 @@ func (c *coordinator) fillPipeline(ps *peerState) {
 func (c *coordinator) nextPieceForPeer(ps *peerState) int {
 	if ps.currentPiece >= 0 && ps.currentPiece < c.numPieces {
 		p := &c.pieces[ps.currentPiece]
-		if p.state == pieceInProgress && p.owner == ps.pc && p.nextBlock < p.totalBlocks {
+		if p.state == pieceInProgress && p.assigned && p.owner == ps.peerID && c.book.hasMissing(ps.currentPiece, ps.peerID) {
 			return ps.currentPiece
 		}
 		ps.currentPiece = -1
 	}
 
 	// Uniform random selection among pieces the peer has that are still needed.
-	var candidates []int
-	for i := 0; i < c.numPieces; i++ {
-		if c.pieces[i].state == pieceNeeded && ps.bitfield.Has(i) {
-			candidates = append(candidates, i)
-		}
-	}
+	candidates := c.book.candidates(ps.bitfield)
 	if len(candidates) == 0 {
 		return -1
 	}
@@ -137,14 +281,9 @@ func (c *coordinator) nextPieceForPeer(ps *peerState) int {
 		return -1
 	}
 
-	p := &c.pieces[idx]
-	p.state = pieceInProgress
-	p.owner = ps.pc
-	p.buf = make([]byte, psize)
-	p.blocksDone = make([]bool, totalBlocks)
-	p.nextBlock = 0
-	p.receivedBlocks = 0
-	p.totalBlocks = totalBlocks
+	if !c.book.assign(idx, ps.peerID, psize) {
+		return -1
+	}
 	ps.currentPiece = idx
 	return idx
 }
@@ -152,9 +291,21 @@ func (c *coordinator) nextPieceForPeer(ps *peerState) int {
 func (c *coordinator) releasePeerWork(ps *peerState) {
 	clear(ps.inflight)
 	ps.currentPiece = -1
-	for i := range c.pieces {
-		if c.pieces[i].state == pieceInProgress && c.pieces[i].owner == ps.pc {
-			c.pieces[i].reset()
+	if c.book == nil {
+		c.book = &pieceBook{pieces: c.pieces}
+	}
+	c.book.release(ps.peerID)
+}
+
+func (c *coordinator) clearPieceRequests(idx uint32) {
+	for _, ps := range c.peers {
+		for key := range ps.inflight {
+			if key.idx == idx {
+				delete(ps.inflight, key)
+			}
+		}
+		if ps.currentPiece == int(idx) {
+			ps.currentPiece = -1
 		}
 	}
 }
@@ -173,6 +324,7 @@ func (c *coordinator) sweepRequestTimeouts(now time.Time) {
 			}
 		}
 		if timedOut {
+			c.diagf("[%s] request timeout peer=%s requests=%d; releasing peer work\n", c.cfg.Name, shortPeerID(ps.peerID), len(ps.inflight))
 			c.releasePeerWork(ps)
 			released = true
 		}
@@ -182,62 +334,64 @@ func (c *coordinator) sweepRequestTimeouts(now time.Time) {
 	}
 }
 
-func (c *coordinator) handlePiece(ps *peerState, msg *wire.Message) error {
+func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message) error {
 	idx, begin, data, err := wire.ParsePiece(msg)
 	if err != nil {
 		return nil
 	}
+	c.stats.AddDownBytes(int64(len(data)))
 	if idx >= uint32(c.numPieces) {
 		return nil
 	}
 	key := blockKey{idx: idx, begin: begin}
-	if _, requested := ps.inflight[key]; !requested {
-		return nil
-	}
-
 	pIdx := int(idx)
 	p := &c.pieces[pIdx]
-	if p.state != pieceInProgress || p.owner != ps.pc {
+	psize := c.store.PieceSize(pIdx)
+	if begin%maxBlockLen != 0 || int(begin) >= psize || len(data) != blockSize(psize, int(begin)/maxBlockLen) {
+		return nil
+	}
+	if c.book == nil {
+		c.book = &pieceBook{pieces: c.pieces, sizes: make([]int, c.numPieces)}
+		for i := range c.book.sizes {
+			c.book.sizes[i] = c.store.PieceSize(i)
+		}
+	}
+	accepted, complete := c.book.accept(pIdx, int(begin), data)
+	if !accepted {
+		return nil
+	}
+	if ps != nil {
 		delete(ps.inflight, key)
-		return nil
-	}
-	if begin%maxBlockLen != 0 {
-		return nil
-	}
-	blockIdx := int(begin) / maxBlockLen
-	if blockIdx < 0 || blockIdx >= p.totalBlocks || p.blocksDone[blockIdx] {
-		return nil
-	}
-	wantLen := blockSize(len(p.buf), blockIdx)
-	if len(data) != wantLen {
-		return nil
 	}
 
-	delete(ps.inflight, key)
-	c.stats.AddDownBytes(int64(len(data)))
-	copy(p.buf[int(begin):int(begin)+len(data)], data)
-	p.blocksDone[blockIdx] = true
-	p.receivedBlocks++
-
-	if p.receivedBlocks == p.totalBlocks {
+	if complete {
+		ownerPS := ps
+		if ownerPS == nil {
+			ownerPS = c.peers[pc]
+		}
 		if c.store.VerifyPiece(pIdx, p.buf) {
 			if err := c.store.WritePiece(pIdx, p.buf); err != nil {
 				return fmt.Errorf("write verified piece %d: %w", pIdx, err)
 			}
 			p.state = pieceDone
-			p.owner = nil
+			p.assigned = false
 			p.buf = nil
-			p.blocksDone = nil
-			if ps.currentPiece == pIdx {
-				ps.currentPiece = -1
+			p.blocks = nil
+			if ownerPS != nil && ownerPS.currentPiece == pIdx {
+				ownerPS.currentPiece = -1
 			}
+			c.clearPieceRequests(idx)
 			c.ourBitfield.Set(pIdx)
 			c.donePieces++
 			if c.leftBytes != nil {
 				c.leftBytes.Add(-int64(c.store.PieceSize(pIdx)))
 			}
 
-			c.logger.PieceOK(pIdx, ps.pc.addr)
+			from := "unknown"
+			if ps != nil {
+				from = pc.addr
+			}
+			c.logger.PieceOK(pIdx, from)
 
 			// Broadcast have to all connected peers and re-evaluate interest.
 			for otherPC, otherPS := range c.peers {
@@ -249,18 +403,26 @@ func (c *coordinator) handlePiece(ps *peerState, msg *wire.Message) error {
 				c.completed = true
 				c.logger.Complete()
 			}
+			c.fillAllPipelines()
 		} else {
-			c.logger.HashFail(pIdx, ps.pc.addr)
-			p.reset()
-			if ps.currentPiece == pIdx {
-				ps.currentPiece = -1
+			from := "unknown"
+			if ps != nil {
+				from = pc.addr
+			}
+			c.logger.HashFail(pIdx, from)
+			c.book.hashFailed(pIdx)
+			c.clearPieceRequests(idx)
+			if ownerPS != nil && ownerPS.currentPiece == pIdx {
+				ownerPS.currentPiece = -1
 			}
 			c.fillAllPipelines()
 			return nil
 		}
 	}
 
-	c.fillPipeline(ps)
+	if ps != nil {
+		c.fillPipeline(ps)
+	}
 	return nil
 }
 

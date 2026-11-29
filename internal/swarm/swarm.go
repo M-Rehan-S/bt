@@ -90,6 +90,7 @@ type coordinator struct {
 	numPieces   int
 	ourBitfield wire.Bitfield
 	pieces      []pieceDownload
+	book        *pieceBook
 	donePieces  int
 	completed   bool
 
@@ -169,6 +170,11 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 		byPeerID:    make(map[[20]byte]*peerConn),
 		knownAddr:   make(map[string][20]byte),
 		dialing:     make(map[string]bool),
+	}
+	coord.book = &pieceBook{pieces: coord.pieces}
+	coord.book.sizes = make([]int, numPieces)
+	for i := range coord.book.sizes {
+		coord.book.sizes[i] = store.PieceSize(i)
 	}
 
 	wg.Add(1)
@@ -480,6 +486,9 @@ func (c *coordinator) handlePeerGone(pc *peerConn) {
 func (c *coordinator) handleMessage(pc *peerConn, msg *wire.Message) error {
 	ps, ok := c.peers[pc]
 	if !ok {
+		if msg.ID == wire.MsgPiece {
+			return c.handlePiece(pc, nil, msg)
+		}
 		return nil
 	}
 
@@ -507,7 +516,7 @@ func (c *coordinator) handleMessage(pc *peerConn, msg *wire.Message) error {
 	case wire.MsgRequest:
 		c.handleRequest(ps, msg)
 	case wire.MsgPiece:
-		return c.handlePiece(ps, msg)
+		return c.handlePiece(pc, ps, msg)
 	default:
 		// Ignore unknown message IDs per BEP 3 / PLAN.md 6.1.
 	}

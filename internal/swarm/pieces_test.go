@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha1"
 	"encoding/json"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -231,7 +232,7 @@ func TestDownloadPipeliningAndChokeRecovery(t *testing.T) {
 			firstBatch = append(firstBatch, reqSpec{idx, begin, length})
 		}
 
-		// Send first 2 blocks, then choke! Leecher must discard inflight/partial piece.
+		// Send first 2 blocks, then choke. The received blocks must survive release.
 		for i := 0; i < 2; i++ {
 			r := firstBatch[i]
 			blk := data[r.begin : r.begin+r.length]
@@ -245,12 +246,12 @@ func TestDownloadPipeliningAndChokeRecovery(t *testing.T) {
 			return
 		}
 
-		// Re-unchoke; leecher must re-request all 5 blocks of piece 0.
+		// Re-unchoke; only the 3 missing blocks should be requested again.
 		if _, err := conn.Write((&wire.Message{ID: wire.MsgUnchoke}).Serialize()); err != nil {
 			mockErrCh <- err
 			return
 		}
-		for i := 0; i < 5; i++ {
+		for i := 0; i < 3; i++ {
 			m, err := wire.ReadMessage(conn)
 			if err != nil {
 				mockErrCh <- err
@@ -259,6 +260,10 @@ func TestDownloadPipeliningAndChokeRecovery(t *testing.T) {
 			idx, begin, length, err := wire.ParseRequest(m)
 			if err != nil {
 				mockErrCh <- err
+				return
+			}
+			if begin < 2*maxBlockLen {
+				mockErrCh <- fmt.Errorf("requested retained block at offset %d", begin)
 				return
 			}
 			blk := data[begin : begin+length]
@@ -461,7 +466,7 @@ func TestDownloadHashFailAndPeerDisconnectRecovery(t *testing.T) {
 			return
 		}
 
-		for i := 0; i < 2; i++ {
+		for i := 0; i < 1; i++ {
 			m, err := wire.ReadMessage(conn)
 			if err != nil {
 				p2Done <- err
@@ -561,9 +566,10 @@ func TestSweepRequestTimeoutsAndRejectBadPieceBlocks(t *testing.T) {
 	bf := wire.NewBitfield(1)
 	bf.Set(0)
 
+	peerID := makePeerID('P')
 	ps := &peerState{
 		pc:           pc,
-		peerID:       makePeerID('P'),
+		peerID:       peerID,
 		peerChoking:  false,
 		amChoking:    true,
 		bitfield:     bf,
@@ -571,13 +577,16 @@ func TestSweepRequestTimeoutsAndRejectBadPieceBlocks(t *testing.T) {
 		currentPiece: 0,
 	}
 
-	pieces := initPieces(1, false)
-	pieces[0].state = pieceInProgress
-	pieces[0].owner = pc
-	pieces[0].buf = make([]byte, 32768)
-	pieces[0].blocksDone = make([]bool, 2)
-	pieces[0].nextBlock = 1
-	pieces[0].totalBlocks = 2
+	book := newPieceBook(1, false)
+	if !book.assign(0, peerID, len(data)) {
+		t.Fatal("assign piece")
+	}
+	if _, ok := book.nextMissing(0, peerID); !ok {
+		t.Fatal("request first block")
+	}
+	if _, ok := book.nextMissing(0, peerID); !ok {
+		t.Fatal("request second block")
+	}
 
 	coord := &coordinator{
 		cfg:         Config{Torrent: tor},
@@ -587,26 +596,24 @@ func TestSweepRequestTimeoutsAndRejectBadPieceBlocks(t *testing.T) {
 		rng:         newCoordinatorRNG(),
 		numPieces:   1,
 		ourBitfield: wire.NewBitfield(1),
-		pieces:      pieces,
+		pieces:      book.pieces,
+		book:        book,
 		peers:       map[*peerConn]*peerState{pc: ps},
 		byPeerID:    map[[20]byte]*peerConn{ps.peerID: pc},
 	}
 
-	// Reject unrequested / wrong-size / misaligned block before timeout sweep.
-	if err := coord.handlePiece(ps, wire.NewPiece(0, 16384, data[16384:])); err != nil {
+	// Wrong-size block payload is counted but cannot enter the piece buffer.
+	if err := coord.handlePiece(pc, ps, wire.NewPiece(0, 0, []byte{1, 2, 3})); err != nil {
 		t.Fatal(err)
 	}
-	if err := coord.handlePiece(ps, wire.NewPiece(0, 0, []byte{1, 2, 3})); err != nil {
-		t.Fatal(err)
-	}
-	if pieces[0].receivedBlocks != 0 || stats.Snapshot().DownBytes != 0 {
-		t.Fatalf("bad piece blocks should be rejected cleanly")
+	if book.pieces[0].receivedBlocks != 0 || stats.Snapshot().DownBytes != 3 {
+		t.Fatalf("bad block should be discarded but counted: received=%d down=%d", book.pieces[0].receivedBlocks, stats.Snapshot().DownBytes)
 	}
 
 	coord.sweepRequestTimeouts(time.Now())
-	if pieces[0].state != pieceInProgress || len(ps.inflight) != 2 || pieces[0].nextBlock != 2 {
-		t.Fatalf("unexpected state after timeout sweep: state=%d inflight=%d nextBlock=%d",
-			pieces[0].state, len(ps.inflight), pieces[0].nextBlock)
+	if book.pieces[0].state != pieceInProgress || len(ps.inflight) != 2 || book.pieces[0].receivedBlocks != 0 {
+		t.Fatalf("unexpected state after timeout sweep: state=%d inflight=%d received=%d",
+			book.pieces[0].state, len(ps.inflight), book.pieces[0].receivedBlocks)
 	}
 	if _, ok := ps.inflight[blockKey{idx: 0, begin: 0}]; !ok {
 		t.Fatal("expected block (0, 0) to be re-requested after timeout")
