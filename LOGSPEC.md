@@ -87,9 +87,15 @@ Response (bencoded dict):
 d8:intervali2e5:peers12:<12 raw bytes>e
 ```
 - `peers` is a byte string, 6 bytes per peer: 4 bytes IPv4 + 2 bytes port, big-endian.
-- The requesting peer is excluded from its own list.
-- The client re-announces every `interval` seconds and connects to any peer
-  it is not already connected to (dedupe by `ip:port`).
+- The requesting peer is excluded from its own list by peer ID, never by IP.
+- The client re-announces every `interval` seconds. Compact peer entries omit
+  peer IDs, so the client caches each successful outbound dial address as the
+  peer ID learned in its handshake. It skips a returned address only while that
+  cached peer ID is connected; if the peer disconnects, the address is eligible
+  to dial again. This also prevents repeated dials when an inbound connection
+  has an ephemeral source port that cannot be matched to the tracker's address.
+- The tracker excludes the announcing peer by peer ID, not IP. This matters on
+  localhost, where all peers share `127.0.0.1`.
 
 ## 5. Parsed torrent (shared Go struct)
 
