@@ -125,7 +125,7 @@ Common fields on every line:
 | `start` | none | Once, right after startup and before the first announce. |
 | `piece_ok` | `idx`, `from` (`ip:port`) | A piece's SHA-1 verified and was written to disk. |
 | `hash_fail` | `idx`, `from` | A piece failed verification (it is discarded and re-requested). |
-| `piece_sent` | `idx`, `to` (`ip:port`) | Optional. Logged when the **last block** of a piece has been sent to a peer. Used for the duplicate-seed-upload analysis. |
+| `piece_sent` | `idx`, `to` (`ip:port`) | Optional. Logged when the **last block** of a piece is queued for sending to a peer. Used for the duplicate-seed-upload analysis. |
 | `stats` | `down_bytes`, `up_bytes`, `down_wire`, `up_wire` | Every 1 s, **cumulative** counters. |
 | `complete` | none | Once, when the last piece verifies. Seeds never log this. |
 

@@ -21,6 +21,7 @@ const (
 	statsInterval        = time.Second
 	timeoutSweepInterval = time.Second
 	peerRetryInterval    = 2 * time.Second
+	rechokeInterval      = 3 * time.Second
 	maxBlockLen          = 16384
 	eventBufSize         = 256
 )
@@ -98,6 +99,17 @@ type coordinator struct {
 	byPeerID  map[[20]byte]*peerConn
 	knownAddr map[string][20]byte
 	dialing   map[string]bool
+
+	discarded    map[string]uint64
+	releases     map[string]uint64
+	rechokeCount uint64
+}
+
+func (c *coordinator) countDiscard(cause string) {
+	if c.discarded == nil {
+		c.discarded = make(map[string]uint64)
+	}
+	c.discarded[cause]++
 }
 
 // Run initializes storage, listener, peer networking, and the coordinator loop,
@@ -170,6 +182,8 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 		byPeerID:    make(map[[20]byte]*peerConn),
 		knownAddr:   make(map[string][20]byte),
 		dialing:     make(map[string]bool),
+		discarded:   make(map[string]uint64),
+		releases:    make(map[string]uint64),
 	}
 	coord.book = &pieceBook{pieces: coord.pieces}
 	coord.book.sizes = make([]int, numPieces)
@@ -205,21 +219,25 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 	defer statsTicker.Stop()
 	timeoutTicker := time.NewTicker(timeoutSweepInterval)
 	defer timeoutTicker.Stop()
+	rechokeTicker := time.NewTicker(rechokeInterval)
+	defer rechokeTicker.Stop()
 
-	loopErr := coord.loop(statsTicker.C, retryC, timeoutTicker.C)
+	loopErr := coord.loop(statsTicker.C, retryC, timeoutTicker.C, rechokeTicker.C)
 
 	// Shutdown: close listener and all peers, wait for goroutines, then log final stats.
 	_ = ln.Close()
-	for pc := range coord.peers {
+	for pc, ps := range coord.peers {
+		coord.releasePeerWork(ps, "disconnect")
 		pc.close()
 	}
 	wg.Wait()
+	coord.logDiagnosticSummary()
 
 	logger.Stats(stats.Snapshot())
 	return loopErr
 }
 
-func (c *coordinator) loop(statsC, retryC, timeoutC <-chan time.Time) error {
+func (c *coordinator) loop(statsC, retryC, timeoutC, rechokeC <-chan time.Time) error {
 	for {
 		select {
 		case <-c.ctx.Done():
@@ -230,6 +248,9 @@ func (c *coordinator) loop(statsC, retryC, timeoutC <-chan time.Time) error {
 			c.dialAddresses(c.cfg.StaticPeers)
 		case now := <-timeoutC:
 			c.sweepRequestTimeouts(now)
+		case <-rechokeC:
+			c.rechokeCount++
+			c.applyChokerSelection()
 		case rawEv := <-c.events:
 			switch ev := rawEv.(type) {
 			case addrsFoundEvent:
@@ -386,6 +407,8 @@ func (c *coordinator) dialPeer(addr string) {
 }
 
 func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
+	var previousUnchoked map[[20]byte]bool
+	replacedPeer := false
 	if ev.dialAddr != "" {
 		delete(c.dialing, ev.dialAddr)
 		// Cache address -> peerID learned from the handshake before any tie-break
@@ -410,7 +433,9 @@ func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 			connDir(existing.outbound), existing.addr,
 			connDir(ev.outbound), ev.conn.RemoteAddr().String())
 		if existingPS != nil {
-			c.releasePeerWork(existingPS)
+			previousUnchoked = c.unchokedSnapshot()
+			replacedPeer = true
+			c.releasePeerWork(existingPS, "disconnect")
 			delete(c.peers, existing)
 		}
 		existing.close()
@@ -429,6 +454,10 @@ func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 	}
 	c.peers[pc] = ps
 	c.byPeerID[ev.peerID] = pc
+	if replacedPeer {
+		c.refillUnchokeSlot()
+		c.reportUnchokedChange(previousUnchoked, len(c.interestedPeerIDs()))
+	}
 
 	c.diagf("[%s] connected (%s) addr=%s peer=%s\n",
 		c.cfg.Name, connDir(ev.outbound), pc.addr, shortPeerID(ev.peerID))
@@ -475,11 +504,14 @@ func (c *coordinator) handlePeerGone(pc *peerConn) {
 	if !ok {
 		return
 	}
-	c.releasePeerWork(ps)
+	before := c.unchokedSnapshot()
+	c.releasePeerWork(ps, "disconnect")
 	if cur := c.byPeerID[ps.peerID]; cur == pc {
 		delete(c.byPeerID, ps.peerID)
 	}
 	delete(c.peers, pc)
+	c.refillUnchokeSlot()
+	c.reportUnchokedChange(before, len(c.interestedPeerIDs()))
 	c.fillAllPipelines()
 }
 
@@ -494,21 +526,18 @@ func (c *coordinator) handleMessage(pc *peerConn, msg *wire.Message) error {
 
 	switch msg.ID {
 	case wire.MsgChoke:
-		ps.peerChoking = true
-		c.releasePeerWork(ps)
-		c.fillAllPipelines()
+		if !ps.peerChoking {
+			ps.peerChoking = true
+			c.releasePeerWork(ps, "choke")
+			c.fillAllPipelines()
+		}
 	case wire.MsgUnchoke:
 		ps.peerChoking = false
 		c.fillPipeline(ps)
 	case wire.MsgInterested:
-		ps.peerInterested = true
-		// In M3 there is no choker yet: unchoke any interested peer unless --no-upload.
-		if !c.cfg.NoUpload && ps.amChoking {
-			ps.amChoking = false
-			ps.pc.send(outItem{msg: &wire.Message{ID: wire.MsgUnchoke}})
-		}
+		c.handlePeerInterested(ps)
 	case wire.MsgNotInterested:
-		ps.peerInterested = false
+		c.handlePeerNotInterested(ps)
 	case wire.MsgHave:
 		c.handleHave(ps, msg)
 	case wire.MsgBitfield:

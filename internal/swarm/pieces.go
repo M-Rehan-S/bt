@@ -288,13 +288,20 @@ func (c *coordinator) nextPieceForPeer(ps *peerState) int {
 	return idx
 }
 
-func (c *coordinator) releasePeerWork(ps *peerState) {
+func (c *coordinator) releasePeerWork(ps *peerState, cause string) {
 	clear(ps.inflight)
 	ps.currentPiece = -1
 	if c.book == nil {
-		c.book = &pieceBook{pieces: c.pieces}
+		c.book = &pieceBook{pieces: c.pieces, sizes: make([]int, c.numPieces)}
+		for i := range c.book.sizes {
+			c.book.sizes[i] = c.store.PieceSize(i)
+		}
 	}
-	c.book.release(ps.peerID)
+	released := c.book.release(ps.peerID)
+	if c.releases == nil {
+		c.releases = make(map[string]uint64)
+	}
+	c.releases[cause] += uint64(len(released))
 }
 
 func (c *coordinator) clearPieceRequests(idx uint32) {
@@ -325,7 +332,7 @@ func (c *coordinator) sweepRequestTimeouts(now time.Time) {
 		}
 		if timedOut {
 			c.diagf("[%s] request timeout peer=%s requests=%d; releasing peer work\n", c.cfg.Name, shortPeerID(ps.peerID), len(ps.inflight))
-			c.releasePeerWork(ps)
+			c.releasePeerWork(ps, "timeout")
 			released = true
 		}
 	}
@@ -337,17 +344,24 @@ func (c *coordinator) sweepRequestTimeouts(now time.Time) {
 func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message) error {
 	idx, begin, data, err := wire.ParsePiece(msg)
 	if err != nil {
+		c.countDiscard("malformed")
 		return nil
 	}
 	c.stats.AddDownBytes(int64(len(data)))
 	if idx >= uint32(c.numPieces) {
+		c.countDiscard("out_of_range")
 		return nil
 	}
 	key := blockKey{idx: idx, begin: begin}
 	pIdx := int(idx)
 	p := &c.pieces[pIdx]
+	if p.state == pieceDone {
+		c.countDiscard("piece_done")
+		return nil
+	}
 	psize := c.store.PieceSize(pIdx)
 	if begin%maxBlockLen != 0 || int(begin) >= psize || len(data) != blockSize(psize, int(begin)/maxBlockLen) {
+		c.countDiscard("invalid_block")
 		return nil
 	}
 	if c.book == nil {
@@ -356,8 +370,14 @@ func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message
 			c.book.sizes[i] = c.store.PieceSize(i)
 		}
 	}
+	blockIdx := int(begin) / maxBlockLen
+	if blockIdx < len(p.blocks) && p.blocks[blockIdx].state == blockReceived {
+		c.countDiscard("duplicate")
+		return nil
+	}
 	accepted, complete := c.book.accept(pIdx, int(begin), data)
 	if !accepted {
+		c.countDiscard("invalid_block")
 		return nil
 	}
 	if ps != nil {
