@@ -444,7 +444,7 @@ func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 
 func (c *coordinator) diagf(format string, args ...any) {
 	if c.diagOut != nil {
-		_, _ = fmt.Fprintf(c.diagOut, format, args...)
+		_, _ = fmt.Fprintf(c.diagOut, diagTS()+" "+format, args...)
 	}
 }
 
