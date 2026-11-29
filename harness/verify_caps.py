@@ -29,11 +29,17 @@ def stop_process(proc):
     """Stop one child through its Popen handle; never search by process name."""
     if proc is None or proc.poll() is not None:
         return
-    proc.terminate()
+    try:
+        proc.terminate()
+    except ProcessLookupError:
+        pass
     try:
         proc.wait(timeout=2)
     except subprocess.TimeoutExpired:
-        proc.kill()
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
         proc.wait()
 
 
@@ -63,7 +69,7 @@ def parse_iperf_json(output):
     }
 
 
-def client_args(server_ip, port, secs, reverse=False):
+def client_args(server_ip, port, secs, reverse=False, omit=2):
     args = [
         "iperf3",
         "-c",
@@ -73,7 +79,7 @@ def client_args(server_ip, port, secs, reverse=False):
         "-t",
         str(secs),
         "-O",
-        "2",
+        str(omit),
         "-J",
     ]
     if reverse:
@@ -81,7 +87,7 @@ def client_args(server_ip, port, secs, reverse=False):
     return args
 
 
-def run_single(tracker, client_host, port, secs, processes, reverse=False):
+def run_single(tracker, client_host, port, secs, processes, reverse=False, omit=2):
     server = None
     client = None
     try:
@@ -96,7 +102,7 @@ def run_single(tracker, client_host, port, secs, processes, reverse=False):
             raise RuntimeError(f"iperf3 server did not listen on port {port}")
 
         client = client_host.popen(
-            client_args(tracker.IP(), port, secs, reverse),
+            client_args(tracker.IP(), port, secs, reverse, omit),
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

@@ -14,6 +14,7 @@ import sys
 import time
 
 from topo import build
+from verify_caps import run_single, stop_process, within_band
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +27,10 @@ FILE_BYTES = 52_428_800
 FILE_MEGABITS = FILE_BYTES * 8 / 1_000_000
 SEED_UPLOAD_MBPS = 20
 LEECHER_UPLOAD_MBPS = 5
+
+
+class CapsFailure(RuntimeError):
+    """Raised when the short pre-run upload-cap check fails."""
 
 
 def theoretical_bound(mode, n):
@@ -96,10 +101,11 @@ def stop_processes(processes):
                 proc.terminate()
             except ProcessLookupError:
                 pass
+    kill_deadline = time.monotonic() + 2
     for _name, proc in processes:
         if proc.poll() is None:
             try:
-                proc.wait(timeout=2)
+                proc.wait(timeout=max(0, kill_deadline - time.monotonic()))
             except subprocess.TimeoutExpired:
                 try:
                     proc.kill()
@@ -194,6 +200,10 @@ def parse_args():
     parser.add_argument("--timeout", type=float)
     parser.add_argument("--keep-out", action="store_true")
     parser.add_argument("--shaper", choices=("tbf", "htb"), default="tbf")
+    parser.add_argument(
+        "--no-cap-check", action="store_true",
+        help="skip the 4-second seed and l1 upload-cap check",
+    )
     args = parser.parse_args()
     if args.n < 1:
         parser.error("--n must be at least 1")
@@ -274,6 +284,29 @@ def main():
             raise RuntimeError("failed to start tracker")
         if not wait_tracker_port(tracker, TRACKER_PORT):
             raise RuntimeError("tracker did not listen on port 8000 within 5 seconds")
+
+        if args.no_cap_check:
+            metadata["cap_check"] = {"skipped": True, "pass": None}
+        else:
+            cap_processes = []
+            cap_tests = []
+            try:
+                seed_cap = run_single(
+                    tracker, seed, 5201, 4, cap_processes, omit=1
+                )
+                cap_tests.append(within_band(seed_cap, 20, low=0.85, high=1.12))
+                leecher_cap = run_single(
+                    tracker, leechers[0], 5202, 4, cap_processes, omit=1
+                )
+                cap_tests.append(within_band(leecher_cap, 5, low=0.85, high=1.12))
+            finally:
+                for process in cap_processes:
+                    stop_process(process)
+            cap_ok = all(test.get("pass", False) for test in cap_tests)
+            metadata["cap_check"] = {"skipped": False, "pass": cap_ok, "tests": cap_tests}
+            if not cap_ok:
+                print("Pre-run cap check failed:", json.dumps(cap_tests), file=sys.stderr)
+                raise CapsFailure("caps")
 
         tracker_url = f"http://{TRACKER_IP}:{TRACKER_PORT}/announce"
         start_process(
@@ -390,6 +423,8 @@ def main():
     except KeyboardInterrupt:
         interrupted = True
         reasons = ["interrupted"]
+    except CapsFailure:
+        reasons.append("caps")
     except Exception as exc:
         reasons.append(f"error:{exc}")
         print(f"ERROR: {exc}", file=sys.stderr)
