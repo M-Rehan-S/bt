@@ -233,6 +233,9 @@ func (c *coordinator) handlePiece(ps *peerState, msg *wire.Message) error {
 			}
 			c.ourBitfield.Set(pIdx)
 			c.donePieces++
+			if c.leftBytes != nil {
+				c.leftBytes.Add(-int64(c.store.PieceSize(pIdx)))
+			}
 
 			c.logger.PieceOK(pIdx, ps.pc.addr)
 

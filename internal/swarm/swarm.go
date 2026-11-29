@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"net"
+	"os"
+	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/M-Rehan-S/bt/internal/metainfo"
@@ -44,6 +48,7 @@ type peerConnectedEvent struct {
 
 type dialFailedEvent struct {
 	addr string
+	err  error
 }
 
 type peerGoneEvent struct {
@@ -69,14 +74,18 @@ type peerState struct {
 }
 
 type coordinator struct {
-	ctx    context.Context
-	cfg    Config
-	store  *Storage
-	logger *Logger
-	stats  *Stats
-	events chan any
-	wg     *sync.WaitGroup
-	rng    *rand.Rand
+	ctx        context.Context
+	cfg        Config
+	store      *Storage
+	logger     *Logger
+	stats      *Stats
+	leftBytes  *atomic.Int64
+	diagOut    io.Writer
+	events     chan any
+	wg         *sync.WaitGroup
+	rng        *rand.Rand
+	listenPort int
+	localIPs   map[[4]byte]bool
 
 	numPieces   int
 	ourBitfield wire.Bitfield
@@ -84,9 +93,10 @@ type coordinator struct {
 	donePieces  int
 	completed   bool
 
-	peers    map[*peerConn]*peerState
-	byPeerID map[[20]byte]*peerConn
-	dialing  map[string]bool
+	peers     map[*peerConn]*peerState
+	byPeerID  map[[20]byte]*peerConn
+	knownAddr map[string][20]byte
+	dialing   map[string]bool
 }
 
 // Run initializes storage, listener, peer networking, and the coordinator loop,
@@ -108,15 +118,20 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 	}
 	defer logger.Close()
 
-	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.Port))
+	ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", cfg.Port))
 	if err != nil {
 		return fmt.Errorf("listen on port %d: %w", cfg.Port, err)
 	}
 	if onListen != nil {
 		onListen(ln.Addr())
 	}
+	listenPort := ln.Addr().(*net.TCPAddr).Port
 
 	stats := &Stats{}
+	var leftBytes atomic.Int64
+	if !cfg.Seed {
+		leftBytes.Store(cfg.Torrent.Length)
+	}
 	logger.Start()
 
 	numPieces := store.NumPieces()
@@ -138,9 +153,13 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 		store:       store,
 		logger:      logger,
 		stats:       stats,
+		leftBytes:   &leftBytes,
+		diagOut:     os.Stderr,
 		events:      events,
 		wg:          &wg,
 		rng:         newCoordinatorRNG(),
+		listenPort:  listenPort,
+		localIPs:    collectLocalIPs(),
 		numPieces:   numPieces,
 		ourBitfield: ourBF,
 		pieces:      initPieces(numPieces, cfg.Seed),
@@ -148,23 +167,40 @@ func run(ctx context.Context, cfg Config, onListen func(net.Addr)) error {
 		completed:   cfg.Seed,
 		peers:       make(map[*peerConn]*peerState),
 		byPeerID:    make(map[[20]byte]*peerConn),
+		knownAddr:   make(map[string][20]byte),
 		dialing:     make(map[string]bool),
 	}
 
 	wg.Add(1)
 	go coord.acceptLoop(ln)
 
-	// Dial configured static peers immediately and retry missing ones every 2s.
-	coord.dialMissingStaticPeers()
+	var retryC <-chan time.Time
+	if len(cfg.StaticPeers) > 0 {
+		// Static peer mode (--peers): dial immediately and retry missing every 2s.
+		coord.dialAddresses(cfg.StaticPeers)
+		retryTicker := time.NewTicker(peerRetryInterval)
+		defer retryTicker.Stop()
+		retryC = retryTicker.C
+	} else {
+		trackerURL := cfg.TrackerURL
+		if trackerURL == "" {
+			trackerURL = cfg.Torrent.Announce
+		}
+		if trackerURL != "" {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				announceLoop(ctx, trackerURL, cfg.Torrent.InfoHash, cfg.PeerID, listenPort, stats, &leftBytes, cfg.Name, coord.diagOut, events)
+			}()
+		}
+	}
 
 	statsTicker := time.NewTicker(statsInterval)
 	defer statsTicker.Stop()
-	retryTicker := time.NewTicker(peerRetryInterval)
-	defer retryTicker.Stop()
 	timeoutTicker := time.NewTicker(timeoutSweepInterval)
 	defer timeoutTicker.Stop()
 
-	loopErr := coord.loop(statsTicker.C, retryTicker.C, timeoutTicker.C)
+	loopErr := coord.loop(statsTicker.C, retryC, timeoutTicker.C)
 
 	// Shutdown: close listener and all peers, wait for goroutines, then log final stats.
 	_ = ln.Close()
@@ -185,15 +221,20 @@ func (c *coordinator) loop(statsC, retryC, timeoutC <-chan time.Time) error {
 		case <-statsC:
 			c.logger.Stats(c.stats.Snapshot())
 		case <-retryC:
-			c.dialMissingStaticPeers()
+			c.dialAddresses(c.cfg.StaticPeers)
 		case now := <-timeoutC:
 			c.sweepRequestTimeouts(now)
 		case rawEv := <-c.events:
 			switch ev := rawEv.(type) {
+			case addrsFoundEvent:
+				c.dialAddresses(ev.addrs)
 			case peerConnectedEvent:
 				c.handlePeerConnected(ev)
 			case dialFailedEvent:
 				delete(c.dialing, ev.addr)
+				if c.ctx.Err() == nil && ev.err != nil {
+					c.diagf("[%s] dial failed addr=%s: %v\n", c.cfg.Name, ev.addr, ev.err)
+				}
 			case peerGoneEvent:
 				c.handlePeerGone(ev.pc)
 			case msgReceivedEvent:
@@ -235,15 +276,67 @@ func (c *coordinator) acceptLoop(ln net.Listener) {
 	}
 }
 
-func (c *coordinator) dialMissingStaticPeers() {
-	for _, addr := range c.cfg.StaticPeers {
-		if c.dialing[addr] || c.isConnectedToAddr(addr) {
+func (c *coordinator) dialAddresses(addrs []string) {
+	for _, addr := range addrs {
+		if c.isSelfAddr(addr) || c.dialing[addr] || c.isConnectedToAddr(addr) {
 			continue
+		}
+		if pid, ok := c.knownAddr[addr]; ok {
+			if _, connected := c.byPeerID[pid]; connected {
+				continue
+			}
 		}
 		c.dialing[addr] = true
 		c.wg.Add(1)
 		go c.dialPeer(addr)
 	}
+}
+
+func (c *coordinator) isSelfAddr(addr string) bool {
+	host, portStr, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil || port != c.listenPort {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host).To4()
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() || ip.IsUnspecified() {
+		return true
+	}
+	var key [4]byte
+	copy(key[:], ip)
+	return c.localIPs[key]
+}
+
+func collectLocalIPs() map[[4]byte]bool {
+	ips := make(map[[4]byte]bool)
+	ifaces, err := net.InterfaceAddrs()
+	if err != nil {
+		return ips
+	}
+	for _, a := range ifaces {
+		var ip net.IP
+		switch v := a.(type) {
+		case *net.IPNet:
+			ip = v.IP
+		case *net.IPAddr:
+			ip = v.IP
+		}
+		if ip4 := ip.To4(); ip4 != nil {
+			var key [4]byte
+			copy(key[:], ip4)
+			ips[key] = true
+		}
+	}
+	return ips
 }
 
 func (c *coordinator) isConnectedToAddr(addr string) bool {
@@ -261,7 +354,7 @@ func (c *coordinator) dialPeer(addr string) {
 	rawConn, err := dialer.DialContext(c.ctx, "tcp", addr)
 	if err != nil {
 		select {
-		case c.events <- dialFailedEvent{addr: addr}:
+		case c.events <- dialFailedEvent{addr: addr, err: err}:
 		case <-c.ctx.Done():
 		}
 		return
@@ -269,7 +362,7 @@ func (c *coordinator) dialPeer(addr string) {
 	conn, remoteID, err := handshakePeer(c.ctx, rawConn, c.cfg.Torrent.InfoHash, c.cfg.PeerID, c.stats)
 	if err != nil {
 		select {
-		case c.events <- dialFailedEvent{addr: addr}:
+		case c.events <- dialFailedEvent{addr: addr, err: err}:
 		case <-c.ctx.Done():
 		}
 		return
@@ -289,20 +382,34 @@ func (c *coordinator) dialPeer(addr string) {
 func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 	if ev.dialAddr != "" {
 		delete(c.dialing, ev.dialAddr)
+		// Cache address -> peerID learned from the handshake before any tie-break
+		// so an inbound-winning connection also prevents repeated redials.
+		c.knownAddr[ev.dialAddr] = ev.peerID
 	}
 	if existing, ok := c.byPeerID[ev.peerID]; ok {
+		existingPS := c.peers[existing]
 		// Tie-break duplicate connections: keep the one initiated by the smaller peer ID.
 		weSmaller := bytes.Compare(c.cfg.PeerID[:], ev.peerID[:]) < 0
 		newWins := (weSmaller && ev.outbound) || (!weSmaller && !ev.outbound)
 		if !newWins {
+			c.diagf("[%s] duplicate peer=%s: closed %s (%s), kept %s (%s)\n",
+				c.cfg.Name, shortPeerID(ev.peerID),
+				connDir(ev.outbound), ev.conn.RemoteAddr().String(),
+				connDir(existing.outbound), existing.addr)
 			_ = ev.conn.Close()
 			return
 		}
-		if oldPS, ok := c.peers[existing]; ok {
-			c.releasePeerWork(oldPS)
+		c.diagf("[%s] duplicate peer=%s: closed %s (%s), kept %s (%s)\n",
+			c.cfg.Name, shortPeerID(ev.peerID),
+			connDir(existing.outbound), existing.addr,
+			connDir(ev.outbound), ev.conn.RemoteAddr().String())
+		if existingPS != nil {
+			c.releasePeerWork(existingPS)
+			delete(c.peers, existing)
 		}
 		existing.close()
 		delete(c.byPeerID, ev.peerID)
+		c.fillAllPipelines()
 	}
 
 	pc := newPeerConn(ev.conn, ev.dialAddr, ev.outbound, c.stats)
@@ -317,6 +424,9 @@ func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 	c.peers[pc] = ps
 	c.byPeerID[ev.peerID] = pc
 
+	c.diagf("[%s] connected (%s) addr=%s peer=%s\n",
+		c.cfg.Name, connDir(ev.outbound), pc.addr, shortPeerID(ev.peerID))
+
 	c.wg.Add(2)
 	go func() {
 		defer c.wg.Done()
@@ -330,6 +440,28 @@ func (c *coordinator) handlePeerConnected(ev peerConnectedEvent) {
 	// Always send our bitfield immediately after the handshake (even if all zeros).
 	bfCopy := append(wire.Bitfield(nil), c.ourBitfield...)
 	pc.send(outItem{msg: &wire.Message{ID: wire.MsgBitfield, Payload: bfCopy}})
+}
+
+func (c *coordinator) diagf(format string, args ...any) {
+	if c.diagOut != nil {
+		_, _ = fmt.Fprintf(c.diagOut, format, args...)
+	}
+}
+
+func connDir(outbound bool) string {
+	if outbound {
+		return "outgoing"
+	}
+	return "incoming"
+}
+
+func shortPeerID(id [20]byte) string {
+	for i := 0; i < 8; i++ {
+		if id[i] < 0x20 || id[i] > 0x7e {
+			return fmt.Sprintf("%x", id[:8])
+		}
+	}
+	return fmt.Sprintf("%s%x", id[:8], id[8:12])
 }
 
 func (c *coordinator) handlePeerGone(pc *peerConn) {

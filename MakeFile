@@ -4,3 +4,5 @@ build:
 	CGO_ENABLED=0 go build -o bin/mktorrent ./cmd/mktorrent
 test:
 	go test ./...
+localtest:
+	bash scripts/localtest.sh 3
