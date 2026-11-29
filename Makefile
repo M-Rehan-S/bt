@@ -14,4 +14,5 @@ race:
 	go build -race -o bin/client-race ./cmd/client
 
 localtest:
-	bash scripts/localtest.sh 3
+	bash scripts/localtest.sh 4 p2p
+	bash scripts/localtest.sh 4 cs

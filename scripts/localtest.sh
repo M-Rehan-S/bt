@@ -119,6 +119,14 @@ done
 # Termination flushes each client's final stats line before hash verification.
 stop_processes
 
+echo ""
+echo "=== Log Validation ==="
+if python3 "$REPO_DIR/harness/check_logs.py" "$WORKDIR"; then
+    LOG_CHECK_FAIL=0
+else
+    LOG_CHECK_FAIL=1
+fi
+
 get_last_stats() {
     grep '"ev":"stats"' "$1" 2>/dev/null | tail -n 1 || true
 }
@@ -141,6 +149,7 @@ HASH_FAIL=0
 LEECHER_DOWN=()
 LEECHER_UP=()
 LEECHER_COMPLETE=()
+LEECHER_TIME_NS=()
 T0=""
 
 # T0 is the earliest leecher start, matching the old localtest summary.
@@ -175,6 +184,11 @@ for i in $(seq 0 $((N - 1))); do
     LEECHER_DOWN[$i]=${LEECHER_DOWN[$i]:-0}
     LEECHER_UP[$i]=${LEECHER_UP[$i]:-0}
     LEECHER_COMPLETE[$i]=$(get_event_ns "${LEECHER_LOGS[$i]}" complete)
+    if [[ -n "${LEECHER_COMPLETE[$i]}" && -n "$T0" ]]; then
+        LEECHER_TIME_NS[$i]=$((LEECHER_COMPLETE[$i] - T0))
+    else
+        LEECHER_TIME_NS[$i]=""
+    fi
 done
 
 SEED_STATS=$(get_last_stats "$WORKDIR/seed.jsonl")
@@ -188,6 +202,8 @@ echo "=== Summary Table ==="
 printf "%-10s  %12s  %12s  %12s  %10s\n" "PEER" "down_bytes" "discarded" "up_bytes" "time(s)"
 TOTAL_DOWN=0
 TOTAL_UP=$SEED_UP
+MIN_TIME_NS=""
+MAX_TIME_NS=""
 for i in $(seq 0 $((N - 1))); do
     NAME="l$((i + 1))"
     DOWN=${LEECHER_DOWN[$i]}
@@ -195,10 +211,12 @@ for i in $(seq 0 $((N - 1))); do
     DISCARDED=$((DOWN - FILE_SIZE))
     TOTAL_DOWN=$((TOTAL_DOWN + DOWN))
     TOTAL_UP=$((TOTAL_UP + UP))
-    COMPLETE_NS=${LEECHER_COMPLETE[$i]}
-    if [[ -n "$COMPLETE_NS" && -n "$T0" ]]; then
-        ELAPSED_MS=$(((COMPLETE_NS - T0) / 1000000))
+    ELAPSED_NS=${LEECHER_TIME_NS[$i]}
+    if [[ -n "$ELAPSED_NS" ]]; then
+        ELAPSED_MS=$((ELAPSED_NS / 1000000))
         ELAPSED=$(awk "BEGIN{printf \"%.2f\", $ELAPSED_MS/1000}")
+        if [[ -z "$MIN_TIME_NS" || "$ELAPSED_NS" -lt "$MIN_TIME_NS" ]]; then MIN_TIME_NS=$ELAPSED_NS; fi
+        if [[ -z "$MAX_TIME_NS" || "$ELAPSED_NS" -gt "$MAX_TIME_NS" ]]; then MAX_TIME_NS=$ELAPSED_NS; fi
     else
         ELAPSED="N/A"
     fi
@@ -206,6 +224,32 @@ for i in $(seq 0 $((N - 1))); do
 done
 printf "%-10s  %12s  %12s  %12s  %10s\n" seed "$SEED_DOWN" -- "$SEED_UP" --
 printf "\nΣdown (leechers) = %s   Σup (all) = %s\n" "$TOTAL_DOWN" "$TOTAL_UP"
+
+echo ""
+echo "=== Extra Metrics ==="
+if [[ "$TOTAL_DOWN" -gt 0 ]]; then
+    OFFLOAD=$(awk "BEGIN{printf \"%.3f\", 1 - $SEED_UP/$TOTAL_DOWN}")
+    printf "Seed offload ratio: %s\n" "$OFFLOAD"
+else
+    echo "Seed offload ratio: N/A"
+fi
+if [[ -n "$MIN_TIME_NS" && -n "$MAX_TIME_NS" && "$MAX_TIME_NS" -gt 0 ]]; then
+    SPREAD=$(awk "BEGIN{printf \"%.3f\", ($MAX_TIME_NS-$MIN_TIME_NS)/$MAX_TIME_NS}")
+    printf "Completion-time spread: %s\n" "$SPREAD"
+else
+    echo "Completion-time spread: N/A"
+fi
+DUPLICATE_SEED_SENT=0
+declare -A SEED_PIECES_SENT=()
+while IFS= read -r idx; do
+    if [[ -n "${SEED_PIECES_SENT[$idx]+seen}" ]]; then
+        DUPLICATE_SEED_SENT=$((DUPLICATE_SEED_SENT + 1))
+    else
+        SEED_PIECES_SENT[$idx]=1
+    fi
+done < <(grep '"ev":"piece_sent"' "$WORKDIR/seed.jsonl" 2>/dev/null \
+    | grep -oP '"idx":\K[0-9]+' || true)
+printf "Seed pieces sent more than once: %s\n" "$DUPLICATE_SEED_SENT"
 
 echo ""
 echo "=== Invariant Checks ==="
@@ -243,8 +287,13 @@ if [[ "$TOTAL_UP" -ge "$TOTAL_DOWN" ]]; then OK=1; else OK=0; fi
 check_inv "Σup($TOTAL_UP) >= Σdown($TOTAL_DOWN)" "$OK" "deficit=$((TOTAL_DOWN - TOTAL_UP))"
 if [[ $((UP_DOWN_DIFF % BLOCK_SIZE)) -eq 0 ]]; then OK=1; else OK=0; fi
 check_inv "Σup - Σdown($UP_DOWN_DIFF) % BLOCK_SIZE == 0" "$OK" "remainder=$((UP_DOWN_DIFF % BLOCK_SIZE))"
+if [[ "$MODE" == cs ]]; then
+    EXPECTED_SEED_UP=$((N * FILE_SIZE))
+    if [[ "$SEED_UP" -eq "$EXPECTED_SEED_UP" ]]; then OK=1; else OK=0; fi
+    check_inv "cs seed up_bytes == N * FILE_SIZE ($EXPECTED_SEED_UP)" "$OK" "seed_up=$SEED_UP"
+fi
 
-if [[ "$HASH_FAIL" -eq 0 && "$INV_FAIL" -eq 0 ]]; then
+if [[ "$HASH_FAIL" -eq 0 && "$INV_FAIL" -eq 0 && "$LOG_CHECK_FAIL" -eq 0 ]]; then
     echo "RESULT: PASS ($N/$N SHA-1 checks OK, $INV_PASS invariants OK)"
     exit 0
 fi
