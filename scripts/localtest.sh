@@ -119,27 +119,134 @@ done
 # Termination flushes each client's final stats line before hash verification.
 stop_processes
 
+get_last_stats() {
+    grep '"ev":"stats"' "$1" 2>/dev/null | tail -n 1 || true
+}
+
+get_field() {
+    local line="$1" field="$2"
+    printf '%s\n' "$line" | grep -oP "\"${field}\":\K[0-9]+" || true
+}
+
+get_event_ns() {
+    local log="$1" event="$2"
+    grep "\"ev\":\"${event}\"" "$log" 2>/dev/null \
+        | head -n 1 | grep -oP '"t_ns":\K[0-9]+' || true
+}
+
+FILE_SIZE=52428800
+BLOCK_SIZE=16384
 REFERENCE_SHA=$(sha1sum "$SEED_FILE" | awk '{print $1}')
-FAIL=0
+HASH_FAIL=0
+LEECHER_DOWN=()
+LEECHER_UP=()
+LEECHER_COMPLETE=()
+T0=""
+
+# T0 is the earliest leecher start, matching the old localtest summary.
+for log in "${LEECHER_LOGS[@]}"; do
+    start_ns=$(get_event_ns "$log" start)
+    if [[ -n "$start_ns" ]] && { [[ -z "$T0" ]] || [[ "$start_ns" -lt "$T0" ]]; }; then
+        T0="$start_ns"
+    fi
+done
+
+echo ""
+echo "=== SHA-1 Verification ==="
 for i in $(seq 0 $((N - 1))); do
     NAME="l$((i + 1))"
     OUT=${LEECHER_OUTS[$i]}
     if [[ ! -f "$OUT" ]]; then
         echo "FAIL $NAME: output file missing"
-        FAIL=$((FAIL + 1))
-        continue
-    fi
-    GOT_SHA=$(sha1sum "$OUT" | awk '{print $1}')
-    if [[ "$GOT_SHA" == "$REFERENCE_SHA" ]]; then
-        echo "PASS $NAME: SHA-1 $GOT_SHA"
+        HASH_FAIL=$((HASH_FAIL + 1))
     else
-        echo "FAIL $NAME: SHA-1 $GOT_SHA (expected $REFERENCE_SHA)"
-        FAIL=$((FAIL + 1))
+        GOT_SHA=$(sha1sum "$OUT" | awk '{print $1}')
+        if [[ "$GOT_SHA" == "$REFERENCE_SHA" ]]; then
+            echo "PASS $NAME: SHA-1 $GOT_SHA"
+        else
+            echo "FAIL $NAME: SHA-1 $GOT_SHA (expected $REFERENCE_SHA)"
+            HASH_FAIL=$((HASH_FAIL + 1))
+        fi
     fi
+
+    last_stats=$(get_last_stats "${LEECHER_LOGS[$i]}")
+    LEECHER_DOWN[$i]=$(get_field "$last_stats" down_bytes)
+    LEECHER_UP[$i]=$(get_field "$last_stats" up_bytes)
+    LEECHER_DOWN[$i]=${LEECHER_DOWN[$i]:-0}
+    LEECHER_UP[$i]=${LEECHER_UP[$i]:-0}
+    LEECHER_COMPLETE[$i]=$(get_event_ns "${LEECHER_LOGS[$i]}" complete)
 done
 
-if [[ "$FAIL" -ne 0 ]]; then
-    echo "RESULT: FAIL ($FAIL/$N leechers failed SHA-1 verification)"
-    exit 1
+SEED_STATS=$(get_last_stats "$WORKDIR/seed.jsonl")
+SEED_DOWN=$(get_field "$SEED_STATS" down_bytes)
+SEED_UP=$(get_field "$SEED_STATS" up_bytes)
+SEED_DOWN=${SEED_DOWN:-0}
+SEED_UP=${SEED_UP:-0}
+
+echo ""
+echo "=== Summary Table ==="
+printf "%-10s  %12s  %12s  %12s  %10s\n" "PEER" "down_bytes" "discarded" "up_bytes" "time(s)"
+TOTAL_DOWN=0
+TOTAL_UP=$SEED_UP
+for i in $(seq 0 $((N - 1))); do
+    NAME="l$((i + 1))"
+    DOWN=${LEECHER_DOWN[$i]}
+    UP=${LEECHER_UP[$i]}
+    DISCARDED=$((DOWN - FILE_SIZE))
+    TOTAL_DOWN=$((TOTAL_DOWN + DOWN))
+    TOTAL_UP=$((TOTAL_UP + UP))
+    COMPLETE_NS=${LEECHER_COMPLETE[$i]}
+    if [[ -n "$COMPLETE_NS" && -n "$T0" ]]; then
+        ELAPSED_MS=$(((COMPLETE_NS - T0) / 1000000))
+        ELAPSED=$(awk "BEGIN{printf \"%.2f\", $ELAPSED_MS/1000}")
+    else
+        ELAPSED="N/A"
+    fi
+    printf "%-10s  %12s  %12s  %12s  %10s\n" "$NAME" "$DOWN" "$DISCARDED" "$UP" "$ELAPSED"
+done
+printf "%-10s  %12s  %12s  %12s  %10s\n" seed "$SEED_DOWN" -- "$SEED_UP" --
+printf "\nΣdown (leechers) = %s   Σup (all) = %s\n" "$TOTAL_DOWN" "$TOTAL_UP"
+
+echo ""
+echo "=== Invariant Checks ==="
+INV_PASS=0
+INV_FAIL=0
+check_inv() {
+    local label="$1" ok="$2" detail="$3"
+    if [[ "$ok" -eq 1 ]]; then
+        printf "  PASS  %s\n" "$label"
+        INV_PASS=$((INV_PASS + 1))
+    else
+        printf "  FAIL  %s (%s)\n" "$label" "$detail"
+        INV_FAIL=$((INV_FAIL + 1))
+    fi
+}
+
+for i in $(seq 0 $((N - 1))); do
+    NAME="l$((i + 1))"
+    DOWN=${LEECHER_DOWN[$i]}
+    UP=${LEECHER_UP[$i]}
+    DISCARDED=$((DOWN - FILE_SIZE))
+    if [[ "$DOWN" -ge "$FILE_SIZE" ]]; then OK=1; else OK=0; fi
+    check_inv "$NAME: down_bytes($DOWN) >= FILE_SIZE($FILE_SIZE)" "$OK" "deficit=$((FILE_SIZE - DOWN))"
+    if [[ $((DISCARDED % BLOCK_SIZE)) -eq 0 ]]; then OK=1; else OK=0; fi
+    check_inv "$NAME: discarded($DISCARDED) % BLOCK_SIZE == 0" "$OK" "remainder=$((DISCARDED % BLOCK_SIZE))"
+    if [[ "$MODE" != cs ]]; then
+        continue
+    fi
+    if [[ "$UP" -eq 0 ]]; then OK=1; else OK=0; fi
+    check_inv "$NAME: cs up_bytes == 0" "$OK" "up_bytes=$UP"
+done
+
+UP_DOWN_DIFF=$((TOTAL_UP - TOTAL_DOWN))
+if [[ "$TOTAL_UP" -ge "$TOTAL_DOWN" ]]; then OK=1; else OK=0; fi
+check_inv "Σup($TOTAL_UP) >= Σdown($TOTAL_DOWN)" "$OK" "deficit=$((TOTAL_DOWN - TOTAL_UP))"
+if [[ $((UP_DOWN_DIFF % BLOCK_SIZE)) -eq 0 ]]; then OK=1; else OK=0; fi
+check_inv "Σup - Σdown($UP_DOWN_DIFF) % BLOCK_SIZE == 0" "$OK" "remainder=$((UP_DOWN_DIFF % BLOCK_SIZE))"
+
+if [[ "$HASH_FAIL" -eq 0 && "$INV_FAIL" -eq 0 ]]; then
+    echo "RESULT: PASS ($N/$N SHA-1 checks OK, $INV_PASS invariants OK)"
+    exit 0
 fi
-echo "RESULT: PASS ($N/$N SHA-1 checks passed)"
+echo "RESULT: FAIL ($HASH_FAIL/$N SHA-1 failures, $INV_FAIL invariant failures)"
+exit 1
