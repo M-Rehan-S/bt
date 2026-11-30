@@ -15,6 +15,7 @@ import time
 
 from topo import build
 from verify_caps import run_single, stop_process, within_band
+from bounds import d_cs, d_p2p
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,10 +31,6 @@ TRACKER_IP = "10.0.0.1"
 SEED_IP = "10.0.0.2"
 TRACKER_PORT = 8000
 SEED_PORT = 6881
-FILE_BYTES = 52_428_800
-FILE_MEGABITS = FILE_BYTES * 8 / 1_000_000
-SEED_UPLOAD_MBPS = 20
-LEECHER_UPLOAD_MBPS = 5
 
 
 class CapsFailure(RuntimeError):
@@ -41,18 +38,11 @@ class CapsFailure(RuntimeError):
 
 
 def theoretical_bound(mode, n):
-    cs = n * FILE_MEGABITS / SEED_UPLOAD_MBPS
-    if mode == "cs":
-        return cs
-    p2p = max(
-        FILE_MEGABITS / SEED_UPLOAD_MBPS,
-        n * FILE_MEGABITS / (SEED_UPLOAD_MBPS + n * LEECHER_UPLOAD_MBPS),
-    )
-    return p2p
+    return d_cs(n) if mode == "cs" else d_p2p(n)
 
 
 def default_timeout(n):
-    return math.ceil(max(120, 3 * n * FILE_MEGABITS / SEED_UPLOAD_MBPS))
+    return math.ceil(max(120, 3 * d_cs(n)))
 
 
 def git_metadata():
@@ -210,6 +200,27 @@ def write_meta(run_dir, metadata):
     )
 
 
+def cpu_counters():
+    try:
+        fields = Path("/proc/stat").read_text().splitlines()[0].split()[1:]
+        values = [int(value) for value in fields]
+        total = sum(values)
+        idle = values[3] + (values[4] if len(values) > 4 else 0)
+        return total, idle
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def cpu_busy_percent(start, end):
+    if start is None or end is None:
+        return None
+    total_delta = end[0] - start[0]
+    idle_delta = end[1] - start[1]
+    if total_delta <= 0:
+        return None
+    return 100 * (total_delta - idle_delta) / total_delta
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("cs", "p2p"), required=True)
@@ -253,8 +264,9 @@ def main():
         shutil.rmtree(run_dir)
     (run_dir / "out").mkdir(parents=True)
 
-    commit, dirty = git_metadata()
-    fingerprint = input_fingerprint()
+    commit = os.environ.get("BT_MATRIX_COMMIT", "unknown")
+    dirty = os.environ.get("BT_MATRIX_DIRTY") == "1"
+    fingerprint = os.environ.get("BT_MATRIX_FINGERPRINT")
     metadata = {
         "mode": args.mode,
         "n": args.n,
@@ -272,6 +284,11 @@ def main():
         "bound_s": bound,
         "D_s": None,
         "ratio": None,
+        "cpu_busy_pct": None,
+        "loadavg_start": None,
+        "loadavg_end": None,
+        "cap_seed_mbps": None,
+        "cap_leech_mbps": None,
     }
 
     net = None
@@ -291,8 +308,16 @@ def main():
     }
     seed = tracker = leechers = None
     start_ns = None
+    swarm_cpu_start = swarm_cpu_end = None
 
     try:
+        if commit == "unknown":
+            commit, dirty = git_metadata()
+            metadata["git_commit"] = metadata["commit"] = commit
+            metadata["dirty_tree"] = metadata["dirty"] = dirty
+        if fingerprint is None:
+            fingerprint = input_fingerprint()
+            metadata["fingerprint"] = fingerprint
         for i in range(1, args.n + 1):
             output_paths[f"l{i}"].parent.mkdir(parents=True, exist_ok=True)
 
@@ -331,6 +356,10 @@ def main():
                     stop_process(process)
             cap_ok = all(test.get("pass", False) for test in cap_tests)
             metadata["cap_check"] = {"skipped": False, "pass": cap_ok, "tests": cap_tests}
+            if len(cap_tests) == 2:
+                for key, test in zip(("cap_seed_mbps", "cap_leech_mbps"), cap_tests):
+                    rate = test.get("bits_per_second")
+                    metadata[key] = rate / 1_000_000 if rate is not None else None
             if not cap_ok:
                 print("Pre-run cap check failed:", json.dumps(cap_tests), file=sys.stderr)
                 raise CapsFailure("caps")
@@ -370,6 +399,8 @@ def main():
                 client_args.append("--no-upload")
             start_process(leecher, client_args, run_dir, name, processes)
 
+        swarm_cpu_start = cpu_counters()
+        metadata["loadavg_start"] = os.getloadavg()[0]
         start_ns = time.time_ns()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -387,6 +418,10 @@ def main():
             dead = [name for name, proc in processes if proc.poll() is not None]
             if dead:
                 reasons.append("process_exited_early:" + ",".join(dead))
+
+        swarm_cpu_end = cpu_counters()
+        metadata["loadavg_end"] = os.getloadavg()[0]
+        metadata["cpu_busy_pct"] = cpu_busy_percent(swarm_cpu_start, swarm_cpu_end)
 
         # Intentional shutdown happens only after recording any early exits.
         stop_processes(processes)

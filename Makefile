@@ -1,4 +1,4 @@
-.PHONY: build test race localtest
+.PHONY: build test race localtest bench bench-dry status
 
 build:
 	mkdir -p bin
@@ -16,3 +16,12 @@ race:
 localtest:
 	bash scripts/localtest.sh 4 p2p
 	bash scripts/localtest.sh 4 cs
+
+bench:
+	sudo python3 harness/run_matrix.py
+
+bench-dry:
+	sudo python3 harness/run_matrix.py --reps 1 --results-dir results_dry
+
+status:
+	python3 harness/run_matrix.py --status

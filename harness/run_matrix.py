@@ -5,11 +5,13 @@ import argparse
 from datetime import datetime, timezone
 import fnmatch
 import hashlib
+import importlib.util
 import itertools
 import json
 import math
 import os
 from pathlib import Path
+import platform
 import random
 import shutil
 import signal
@@ -139,6 +141,21 @@ def plan_document(args):
     }
 
 
+def check_existing_plan(results, expected):
+    path = results / "matrix_plan.json"
+    if not path.exists():
+        return
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise MatrixError(f"cannot read saved matrix plan {path}: {exc}") from exc
+    if saved != expected:
+        raise MatrixError(
+            f"saved plan in {path} does not match the requested arguments; "
+            "use the original arguments or move the results directory"
+        )
+
+
 def bound(mode, n):
     return d_cs(n) if mode == "cs" else d_p2p(n)
 
@@ -217,6 +234,203 @@ def validate_source_state(allow_dirty):
     return modified
 
 
+def nearest_existing(path):
+    path = Path(path)
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    return path
+
+
+def command_text(command, timeout=5):
+    try:
+        completed = subprocess.run(
+            command, cwd=ROOT, check=True, capture_output=True, text=True,
+            timeout=timeout,
+        )
+        return (completed.stdout or completed.stderr).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def read_cpu_model():
+    try:
+        for line in (Path("/proc/cpuinfo")).read_text(errors="replace").splitlines():
+            if line.lower().startswith(("model name", "hardware")):
+                return line.split(":", 1)[-1].strip()
+    except OSError:
+        pass
+    return platform.processor() or "unknown"
+
+
+def total_ram_bytes():
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def ac_power_status():
+    online_files = list(Path("/sys/class/power_supply").glob("*/online"))
+    if not online_files:
+        return "unknown"
+    values = []
+    for path in online_files:
+        try:
+            values.append(path.read_text().strip() == "1")
+        except OSError:
+            continue
+    if any(values):
+        return "on_ac"
+    return "off_ac" if values else "unknown"
+
+
+def power_profile():
+    if shutil.which("powerprofilesctl") is None:
+        return None
+    return command_text(["powerprofilesctl", "get"])
+
+
+def installed_mininet_version():
+    if importlib.util.find_spec("mininet") is None:
+        return None
+    try:
+        from mininet.version import VERSION
+
+        return VERSION
+    except (ImportError, AttributeError):
+        return command_text(["mn", "--version"]) or "installed (version unavailable)"
+
+
+def load_average_wait():
+    start = os.getloadavg()[0]
+    deadline = time.monotonic() + 60
+    current = start
+    while current >= 1.0 and time.monotonic() < deadline and not INTERRUPTED:
+        time.sleep(min(5, max(0, deadline - time.monotonic())))
+        current = os.getloadavg()[0]
+    return start, current
+
+
+def write_environment(results, commit, dirty):
+    import hashlib as _hashlib
+
+    def sha256(path):
+        digest = _hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    try:
+        distro = platform.freedesktop_os_release()
+    except (AttributeError, OSError):
+        distro = {}
+    ovs_version = command_text(["ovs-vsctl", "--version"])
+    iperf_version = command_text(["iperf3", "--version"])
+    go_version = command_text(["go", "version"])
+    mininet_version = installed_mininet_version()
+    files = (
+        "bin/client", "bin/tracker", "testdata/payload.bin", "payload.torrent",
+    )
+    document = {
+        "date": datetime.now(timezone.utc).isoformat(),
+        "kernel": platform.release(),
+        "distro": distro,
+        "cpu_model": read_cpu_model(),
+        "cpu_threads": os.cpu_count(),
+        "ram_bytes": total_ram_bytes(),
+        "mininet": mininet_version,
+        "ovs": ovs_version.splitlines()[0] if ovs_version else None,
+        "iperf3": iperf_version.splitlines()[0] if iperf_version else None,
+        "go": go_version,
+        "python": platform.python_version(),
+        "git_commit": commit,
+        "dirty": dirty,
+        "sha256": {relative: sha256(ROOT / relative) for relative in files},
+        "ac_power": ac_power_status(),
+        "power_profile": power_profile(),
+    }
+    (results / "env.json").write_text(
+        json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
+def real_preflight(results, allow_dirty):
+    """Check real Mininet prerequisites, print a table, and capture env.json."""
+    checks = []
+
+    def add(name, passed, detail, warning=False):
+        checks.append({"name": name, "passed": passed, "detail": detail, "warning": warning})
+
+    try:
+        modified = validate_source_state(allow_dirty)
+    except MatrixError as exc:
+        modified = []
+        add("source state", False, str(exc))
+    commit, dirty = git_identity()
+    if modified:
+        state_detail = "dirty allowed: " + ", ".join(modified)
+    else:
+        state_detail = "working tree dirty" if dirty else "clean"
+    if not any(check["name"] == "source state" for check in checks):
+        add("source state", True, state_detail)
+
+    is_root = os.geteuid() == 0
+    add("root", is_root, "effective UID 0" if is_root else "run with sudo")
+    owner_ok = os.environ.get("SUDO_UID") is not None and os.environ.get("SUDO_GID") is not None
+    add("sudo owner", owner_ok, "SUDO_UID/SUDO_GID available" if owner_ok else "SUDO_UID/SUDO_GID missing")
+
+    disk_root = nearest_existing(results)
+    free_bytes = shutil.disk_usage(disk_root).free
+    disk_ok = free_bytes >= 2 * 1024**3
+    add("free disk", disk_ok, f"{free_bytes / 1024**3:.2f} GiB free; need 2.00 GiB")
+
+    ovs = command_text(["ovs-vsctl", "show"])
+    add("Open vSwitch", ovs is not None, "ovs-vsctl connected" if ovs is not None else "ovs-vsctl show failed")
+    iperf = shutil.which("iperf3")
+    add("iperf3", iperf is not None, iperf or "iperf3 not found")
+    mininet_ok = importlib.util.find_spec("mininet") is not None and shutil.which("mn") is not None
+    add("Mininet", mininet_ok, "Python module and mn command available" if mininet_ok else "Mininet module or mn command not found")
+
+    payload = ROOT / "testdata" / "payload.bin"
+    payload_ok = payload.is_file() and payload.stat().st_size == 52_428_800
+    payload_size = payload.stat().st_size if payload.is_file() else 0
+    add("payload", payload_ok, f"{payload_size} bytes; need 52428800")
+    torrent_ok = (ROOT / "payload.torrent").is_file()
+    add("torrent", torrent_ok, "payload.torrent present" if torrent_ok else "payload.torrent missing")
+
+    ac = ac_power_status()
+    add("AC power", ac == "on_ac", ac, warning=True)
+    load_start, load_end = load_average_wait()
+    add(
+        "1-minute load",
+        load_start < 1.0 or load_end < 1.0,
+        f"started {load_start:.2f}, after wait {load_end:.2f}",
+        warning=True,
+    )
+
+    print("PREFLIGHT")
+    print(f"{'CHECK':<20} {'RESULT':<8} DETAIL")
+    failures = []
+    for check in checks:
+        if check["warning"] and not check["passed"]:
+            status = "WARN"
+        else:
+            status = "PASS" if check["passed"] else "FAIL"
+        print(f"{check['name']:<20} {status:<8} {check['detail']}")
+        if not check["passed"] and not check["warning"]:
+            failures.append(check["detail"])
+    if failures:
+        raise MatrixError("preflight failed: " + "; ".join(failures))
+
+    results.mkdir(parents=True, exist_ok=True)
+    write_environment(results, commit, dirty)
+    return modified, dirty, commit
+
+
 def check_saved_fingerprints(results, fingerprint):
     pattern = "*_N*_run*/meta.json"
     for path in sorted(results.glob(pattern)):
@@ -248,6 +462,19 @@ def save_or_check_plan(results, expected):
     path.write_text(json.dumps(expected, indent=2) + "\n", encoding="utf-8")
 
 
+def chown_results(results):
+    """Chown the full results tree to the user who invoked sudo."""
+    uid = os.environ.get("SUDO_UID")
+    gid = os.environ.get("SUDO_GID")
+    if uid is None or gid is None or not results.exists():
+        return
+    uid, gid = int(uid), int(gid)
+    for root, directories, files in os.walk(results, followlinks=False):
+        for name in ["", *directories, *files]:
+            path = Path(root) if not name else Path(root) / name
+            os.chown(path, uid, gid, follow_symlinks=False)
+
+
 def run_name(mode, n, run):
     return f"{mode}_N{n}_run{run}"
 
@@ -259,12 +486,12 @@ def load_meta(path):
         return None
 
 
-def archive_run(run_dir, results, name, attempt):
+def archive_run(run_dir, results, name, attempt, label=""):
     if not run_dir.exists():
         return None
     failed = results / "_failed"
     failed.mkdir(parents=True, exist_ok=True)
-    target = failed / f"{name}_attempt{attempt}"
+    target = failed / f"{name}_attempt{attempt}{label}"
     if target.exists():
         suffix = datetime.now(timezone.utc).strftime("_%Y%m%dT%H%M%S%fZ")
         target = target.with_name(target.name + suffix)
@@ -278,6 +505,31 @@ def append_attempt(results, record):
         stream.write(json.dumps(record, sort_keys=True) + "\n")
         stream.flush()
         os.fsync(stream.fileno())
+
+
+def attempt_history(results):
+    counts = {}
+    trailing_invalid = 0
+    path = results / "_attempts.jsonl"
+    if not path.is_file():
+        return counts, trailing_invalid
+    try:
+        with path.open(encoding="utf-8") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                name = record.get("name")
+                if not isinstance(name, str):
+                    continue
+                counts[name] = counts.get(name, 0) + 1
+                if record.get("valid") is True:
+                    trailing_invalid = 0
+                else:
+                    trailing_invalid += 1
+    except (OSError, json.JSONDecodeError) as exc:
+        raise MatrixError(f"cannot read attempt history {path}: {exc}") from exc
+    return counts, trailing_invalid
 
 
 def human_duration(seconds):
@@ -339,6 +591,18 @@ def stop_active_process(process):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+
+def cleanup_mininet():
+    """Clean stale Mininet state between real benchmark invocations."""
+    try:
+        completed = subprocess.run(
+            ["mn", "-c"], cwd=ROOT, capture_output=True, text=True, check=False
+        )
+    except OSError as exc:
+        return False, str(exc)
+    detail = (completed.stderr or completed.stdout).strip()
+    return completed.returncode == 0, detail
 
 
 def child_environment(fingerprint, commit, dirty, attempt):
@@ -405,9 +669,8 @@ def read_fake_or_real_reason(meta, returncode):
     return "ok" if meta.get("valid") is True and returncode == 0 else f"runner_exit_{returncode}"
 
 
-def run_matrix(args):
+def _run_matrix(args, results):
     global ACTIVE_PROCESS, INTERRUPTED
-    results = results_path(args.results_dir)
     expected_plan = plan_document(args)
     runs = expected_plan["runs"]
     runner = Path(args.runner).expanduser()
@@ -415,10 +678,17 @@ def run_matrix(args):
         runner = ROOT / runner
     runner = runner.resolve()
 
-    modified = validate_source_state(args.allow_dirty)
+    check_existing_plan(results, expected_plan)
+    real_runner = runner == (ROOT / "harness" / "run_one.py").resolve()
+    if real_runner:
+        modified, dirty, commit = real_preflight(results, args.allow_dirty)
+    else:
+        modified = validate_source_state(args.allow_dirty)
+        commit, tree_dirty = git_identity()
+        dirty = tree_dirty or bool(modified)
+    if INTERRUPTED:
+        return 130
     fingerprint = file_fingerprint()
-    commit, tree_dirty = git_identity()
-    dirty = tree_dirty or bool(modified)
     check_saved_fingerprints(results, fingerprint)
     save_or_check_plan(results, expected_plan)
 
@@ -429,7 +699,9 @@ def run_matrix(args):
     started = time.monotonic()
     completed_attempts = 0
     wall_total = 0.0
-    consecutive_invalid = 0
+    attempt_counts, consecutive_invalid = attempt_history(results)
+    if consecutive_invalid >= args.max_retries + 2:
+        return 5
     any_failed = False
     try:
         for item in runs:
@@ -439,10 +711,20 @@ def run_matrix(args):
             run_dir = results / name
             if valid_existing_run(results, name):
                 print(f"[{item['index']}/{len(runs)}] {name} skip (valid)", flush=True)
+                consecutive_invalid = 0
                 continue
 
+            previous_attempts = attempt_counts.get(name, 0)
+            max_attempts = args.max_retries + 1
+            if run_dir.exists():
+                # Preserve leftovers from a killed runner before run_one can replace them.
+                archive_run(run_dir, results, name, previous_attempts + 1, "_partial")
+            if previous_attempts >= max_attempts:
+                print(f"[{item['index']}/{len(runs)}] {name} failed (attempt limit already used)", flush=True)
+                any_failed = True
+                continue
             exhausted = True
-            for attempt in range(1, args.max_retries + 2):
+            for attempt in range(previous_attempts + 1, max_attempts + 1):
                 if INTERRUPTED:
                     archive_run(run_dir, results, name, attempt)
                     return 130
@@ -462,6 +744,8 @@ def run_matrix(args):
                 ]
                 env = child_environment(fingerprint, commit, dirty, attempt)
                 wall_start = time.monotonic()
+                cleanup_ok = True
+                cleanup_detail = ""
                 try:
                     ACTIVE_PROCESS = subprocess.Popen(
                         command, cwd=ROOT, env=env, start_new_session=True
@@ -475,6 +759,8 @@ def run_matrix(args):
                     ACTIVE_PROCESS = None
                     if INTERRUPTED:
                         stop_active_process(process)
+                    if real_runner and process is not None:
+                        cleanup_ok, cleanup_detail = cleanup_mininet()
                 wall_seconds = time.monotonic() - wall_start
                 wall_total += wall_seconds
 
@@ -488,6 +774,11 @@ def run_matrix(args):
                     meta = {
                         "mode": item["mode"], "n": item["n"], "run": item["run"],
                         "valid": False, "reason": f"runner_exit_{returncode}", "D_s": None,
+                        "fingerprint": fingerprint, "git_commit": commit,
+                        "commit": commit, "dirty": dirty,
+                        "cpu_busy_pct": None, "loadavg_start": None,
+                        "loadavg_end": None, "cap_seed_mbps": None,
+                        "cap_leech_mbps": None,
                     }
                     run_dir.mkdir(parents=True, exist_ok=True)
                 else:
@@ -501,6 +792,9 @@ def run_matrix(args):
                     return 130
                 if reason == "hash_mismatch" or "hash_mismatch" in reason:
                     meta["valid"] = False
+                elif not cleanup_ok:
+                    meta["valid"] = False
+                    reason = "cleanup_failed" + (f":{cleanup_detail}" if cleanup_detail else "")
                 d_value = meta.get("D_s")
                 is_valid = meta.get("valid") is True and returncode == 0
                 if is_valid and isinstance(d_value, (int, float)) and d_value < 0.99 * bound(item["mode"], item["n"]):
@@ -532,6 +826,7 @@ def run_matrix(args):
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                 }
                 append_attempt(results, record)
+                attempt_counts[name] = attempt_counts.get(name, 0) + 1
                 completed_attempts += 1
                 remaining = len(runs) - item["index"]
                 avg = wall_total / completed_attempts if completed_attempts else 0
@@ -567,6 +862,30 @@ def run_matrix(args):
         if ACTIVE_PROCESS is not None:
             stop_active_process(ACTIVE_PROCESS)
             ACTIVE_PROCESS = None
+        signal.signal(signal.SIGINT, original_int)
+        signal.signal(signal.SIGTERM, original_term)
+
+
+def run_matrix(args):
+    global INTERRUPTED
+    results = results_path(args.results_dir)
+    original_int = signal.getsignal(signal.SIGINT)
+    original_term = signal.getsignal(signal.SIGTERM)
+    INTERRUPTED = False
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+    try:
+        return _run_matrix(args, results)
+    except MatrixError:
+        if INTERRUPTED:
+            return 130
+        raise
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if ACTIVE_PROCESS is not None:
+            stop_active_process(ACTIVE_PROCESS)
+        chown_results(results)
         signal.signal(signal.SIGINT, original_int)
         signal.signal(signal.SIGTERM, original_term)
 
