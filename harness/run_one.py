@@ -282,7 +282,7 @@ def main():
         "shaper": args.shaper,
         "timeout_s": timeout,
         "bound_s": bound,
-        "D_s": None,
+        "D": None,
         "ratio": None,
         "cpu_busy_pct": None,
         "loadavg_start": None,
@@ -472,8 +472,8 @@ def main():
             start_ns = min(start_times)
             metadata["launch_spread_s"] = launch_spread(log_paths[1:])
         if len(complete_times) == args.n and start_ns is not None:
-            distribution_s = (max(complete_times) - start_ns) / 1_000_000_000
-            metadata["D_s"] = distribution_s
+            distribution_s = (max(complete_times) - min(start_times)) / 1_000_000_000
+            metadata["D"] = float(distribution_s)
             metadata["ratio"] = distribution_s / bound if bound else None
         metadata["hashes"] = hashes
         metadata["logs_valid"] = logs_ok
@@ -528,7 +528,7 @@ def main():
             except Exception:
                 pass
 
-    d_value = metadata.get("D_s")
+    d_value = metadata.get("D")
     d_text = "N/A" if d_value is None else f"{d_value:.1f}s"
     ratio = metadata.get("ratio")
     ratio_text = "N/A" if ratio is None else f"{ratio:.2f}"

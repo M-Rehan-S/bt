@@ -61,7 +61,7 @@ def main(argv=None):
         "run": args.run,
         "valid": is_valid,
         "reason": reason,
-        "D_s": d_value,
+        "D": float(d_value) if d_value is not None else None,
         "bound_s": b,
         "ratio": d_value / b if d_value is not None else None,
         "launch_spread_s": 0.1,

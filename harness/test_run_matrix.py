@@ -28,13 +28,13 @@ class MatrixRunnerTests(unittest.TestCase):
             os.environ["FAKE_PLAN"] = self._fake_plan
         self.temp.cleanup()
 
-    def invoke(self, *extra, ns="2", modes="cs", reps="1"):
+    def invoke(self, *extra, ns="2", modes="cs", reps="1", runner=FAKE_RUNNER):
         args = [
             "--ns", ns,
             "--modes", modes,
             "--reps", reps,
             "--results-dir", str(self.results),
-            "--runner", str(FAKE_RUNNER),
+            "--runner", str(runner),
             "--max-retries", "2",
             "--cooldown", "0",
             "--allow-dirty",
@@ -69,6 +69,28 @@ class MatrixRunnerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("skip", output)
         self.assertEqual(len(self.attempt_records()), 1)
+
+    def test_meta_without_D_is_invalid_and_retried(self):
+        runner = Path(self.temp.name) / "missing_d_runner.py"
+        runner.write_text(
+            "import argparse, json\n"
+            "from pathlib import Path\n"
+            "p=argparse.ArgumentParser()\n"
+            "p.add_argument('--mode'); p.add_argument('--n', type=int)\n"
+            "p.add_argument('--run', type=int); p.add_argument('--timeout')\n"
+            "p.add_argument('--results-dir'); a=p.parse_args()\n"
+            "d=Path(a.results_dir)/f'{a.mode}_N{a.n}_run{a.run}'\n"
+            "d.mkdir(parents=True, exist_ok=True)\n"
+            "(d/'meta.json').write_text(json.dumps({'valid': True, 'reason': 'ok', 'D_s': 1.0}))\n",
+            encoding="utf-8",
+        )
+        code, _ = self.invoke(runner=runner)
+        self.assertEqual(code, 1)
+        records = self.attempt_records()
+        self.assertEqual(len(records), 3)
+        self.assertTrue(all(not record["valid"] for record in records))
+        self.assertTrue(all(record["reason"] == "missing_D" for record in records))
+        self.assertFalse((self.results / "cs_N2_run1" / "meta.json").exists())
 
     def test_retries_and_archives_each_invalid_attempt(self):
         os.environ["FAKE_PLAN"] = json.dumps({"*": "timeout"})
@@ -120,7 +142,7 @@ class MatrixRunnerTests(unittest.TestCase):
         run_dir = self.results / "cs_N2_run1"
         run_dir.mkdir(parents=True)
         (run_dir / "meta.json").write_text(
-            json.dumps({"valid": True, "fingerprint": "old"}), encoding="utf-8"
+            json.dumps({"valid": True, "D": 50.0, "fingerprint": "old"}), encoding="utf-8"
         )
         code, output = self.invoke()
         self.assertEqual(code, 2)

@@ -2,10 +2,10 @@
 
 build:
 	mkdir -p bin
-	CGO_ENABLED=0 go build -o bin/tracker ./cmd/tracker
-	CGO_ENABLED=0 go build -o bin/client ./cmd/client
-	CGO_ENABLED=0 go build -o bin/mktorrent ./cmd/mktorrent
-	CGO_ENABLED=0 go build -o bin/infohash ./cmd/infohash
+	CGO_ENABLED=0 go build -trimpath -buildvcs=false -o bin/tracker ./cmd/tracker
+	CGO_ENABLED=0 go build -trimpath -buildvcs=false -o bin/client ./cmd/client
+	CGO_ENABLED=0 go build -trimpath -buildvcs=false -o bin/mktorrent ./cmd/mktorrent
+	CGO_ENABLED=0 go build -trimpath -buildvcs=false -o bin/infohash ./cmd/infohash
 
 test:
 	go test ./... -count=1

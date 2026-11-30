@@ -199,6 +199,18 @@ def file_fingerprint():
     return digest.hexdigest()
 
 
+def valid_meta(meta):
+    """A completed run must be valid and have a finite float distribution time."""
+    if not isinstance(meta, dict):
+        return False
+    value = meta.get("D")
+    return (
+        meta.get("valid") is True
+        and type(value) is float
+        and math.isfinite(value)
+    )
+
+
 def tracked_changes():
     changed = run_git("diff", "HEAD", "--name-only").splitlines()
     return sorted(
@@ -438,7 +450,7 @@ def check_saved_fingerprints(results, fingerprint):
             meta = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise MatrixError(f"cannot inspect existing run metadata {path}: {exc}") from exc
-        if meta.get("valid") is True and meta.get("fingerprint") != fingerprint:
+        if valid_meta(meta) and meta.get("fingerprint") != fingerprint:
             raise MatrixError(
                 f"valid run {path.parent.name} has a missing or different fingerprint; "
                 f"move old results out of {results} before starting this matrix"
@@ -541,7 +553,7 @@ def human_duration(seconds):
 
 
 def progress_line(index, total, item, attempt, meta, elapsed, remaining_count, avg_seconds):
-    d_value = meta.get("D_s")
+    d_value = meta.get("D")
     b_value = bound(item["mode"], item["n"])
     if meta.get("valid") and isinstance(d_value, (int, float)):
         ratio = d_value / b_value
@@ -559,7 +571,7 @@ def progress_line(index, total, item, attempt, meta, elapsed, remaining_count, a
 
 def valid_existing_run(results, name):
     meta = load_meta(results / name / "meta.json")
-    return meta is not None and meta.get("valid") is True
+    return meta is not None and valid_meta(meta)
 
 
 def signal_handler(_signum, _frame):
@@ -622,11 +634,11 @@ def status_report(args, results):
         for run in range(1, args.reps + 1):
             path = results / run_name(mode, n, run) / "meta.json"
             meta = load_meta(path)
-            if meta and meta.get("valid") is True:
+            if meta and valid_meta(meta):
                 metas.append(meta)
                 if meta.get("fingerprint"):
                     fingerprints.add(meta["fingerprint"])
-        ds = [meta.get("D_s") for meta in metas if isinstance(meta.get("D_s"), (int, float))]
+        ds = [meta["D"] for meta in metas]
         ratios = [value / bound(mode, n) for value in ds]
         cpus = [meta.get("cpu_busy_pct") for meta in metas if isinstance(meta.get("cpu_busy_pct"), (int, float))]
         spreads = [
@@ -773,7 +785,7 @@ def _run_matrix(args, results):
                 if meta is None:
                     meta = {
                         "mode": item["mode"], "n": item["n"], "run": item["run"],
-                        "valid": False, "reason": f"runner_exit_{returncode}", "D_s": None,
+                        "valid": False, "reason": f"runner_exit_{returncode}", "D": None,
                         "fingerprint": fingerprint, "git_commit": commit,
                         "commit": commit, "dirty": dirty,
                         "cpu_busy_pct": None, "loadavg_start": None,
@@ -795,9 +807,13 @@ def _run_matrix(args, results):
                 elif not cleanup_ok:
                     meta["valid"] = False
                     reason = "cleanup_failed" + (f":{cleanup_detail}" if cleanup_detail else "")
-                d_value = meta.get("D_s")
+                d_value = meta.get("D")
                 is_valid = meta.get("valid") is True and returncode == 0
-                if is_valid and isinstance(d_value, (int, float)) and d_value < 0.99 * bound(item["mode"], item["n"]):
+                if is_valid and not (type(d_value) is float and math.isfinite(d_value)):
+                    reason = "missing_D" if "D" not in meta else "invalid_D"
+                    meta["valid"] = False
+                    is_valid = False
+                if is_valid and d_value < 0.99 * bound(item["mode"], item["n"]):
                     reason = "below_bound"
                     meta["valid"] = False
                     is_valid = False
