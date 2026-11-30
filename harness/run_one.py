@@ -18,7 +18,14 @@ from verify_caps import run_single, stop_process, within_band
 
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
+FINGERPRINT_FILES = (
+    "bin/client",
+    "bin/tracker",
+    "harness/topo.py",
+    "harness/run_one.py",
+    "harness/verify_caps.py",
+    "harness/bounds.py",
+)
 TRACKER_IP = "10.0.0.1"
 SEED_IP = "10.0.0.2"
 TRACKER_PORT = 8000
@@ -60,6 +67,17 @@ def git_metadata():
     return commit, bool(status.strip())
 
 
+def input_fingerprint():
+    digest = hashlib.sha256()
+    for relative in FINGERPRINT_FILES:
+        path = ROOT / relative
+        digest.update(relative.encode("utf-8") + b"\0")
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+
 def sudo_owner():
     uid = os.environ.get("SUDO_UID")
     gid = os.environ.get("SUDO_GID")
@@ -68,11 +86,11 @@ def sudo_owner():
     return int(uid), int(gid)
 
 
-def chown_results(uid, gid):
+def chown_results(results_dir, uid, gid):
     """Restore ownership of the complete results tree to the sudo caller."""
-    if not RESULTS.exists():
+    if not results_dir.exists():
         return
-    for root, directories, files in os.walk(RESULTS, followlinks=False):
+    for root, directories, files in os.walk(results_dir, followlinks=False):
         for name in ["", *directories, *files]:
             path = Path(root) if not name else Path(root) / name
             os.chown(path, uid, gid, follow_symlinks=False)
@@ -200,6 +218,7 @@ def parse_args():
     parser.add_argument("--timeout", type=float)
     parser.add_argument("--keep-out", action="store_true")
     parser.add_argument("--shaper", choices=("tbf", "htb"), default="tbf")
+    parser.add_argument("--results-dir", default="results")
     parser.add_argument(
         "--no-cap-check", action="store_true",
         help="skip the 4-second seed and l1 upload-cap check",
@@ -219,7 +238,11 @@ def main():
     timeout = args.timeout if args.timeout is not None else default_timeout(args.n)
     bound = theoretical_bound(args.mode, args.n)
 
-    run_dir = RESULTS / f"{args.mode}_N{args.n}_run{args.run}"
+    results_dir = Path(args.results_dir).expanduser()
+    if not results_dir.is_absolute():
+        results_dir = ROOT / results_dir
+    results_dir = results_dir.resolve()
+    run_dir = results_dir / f"{args.mode}_N{args.n}_run{args.run}"
     try:
         uid, gid = sudo_owner()
     except Exception as exc:
@@ -231,6 +254,7 @@ def main():
     (run_dir / "out").mkdir(parents=True)
 
     commit, dirty = git_metadata()
+    fingerprint = input_fingerprint()
     metadata = {
         "mode": args.mode,
         "n": args.n,
@@ -238,7 +262,10 @@ def main():
         "valid": False,
         "reason": "not_started",
         "git_commit": commit,
+        "commit": commit,
         "dirty_tree": dirty,
+        "dirty": dirty,
+        "fingerprint": fingerprint,
         "launch_spread_s": None,
         "shaper": args.shaper,
         "timeout_s": timeout,
@@ -456,13 +483,13 @@ def main():
         )
         write_meta(run_dir, metadata)
         try:
-            chown_results(uid, gid)
+            chown_results(results_dir, uid, gid)
         except Exception as exc:
             metadata["valid"] = False
             metadata["reason"] = f"{metadata['reason']};chown_failed:{exc}"
             write_meta(run_dir, metadata)
             try:
-                chown_results(uid, gid)
+                chown_results(results_dir, uid, gid)
             except Exception:
                 pass
 
