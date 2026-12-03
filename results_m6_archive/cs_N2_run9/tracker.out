@@ -1,0 +1,19 @@
+tracker listening on 0.0.0.0:8000 (interval=2s)
+00:11:07.017 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="started" left=0 peers=0
+00:11:07.060 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="started" left=52428800 peers=1
+00:11:07.061 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="started" left=52428800 peers=2
+00:11:09.029 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="" left=0 peers=2
+00:11:09.062 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="" left=48234496 peers=2
+00:11:09.062 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="" left=51904512 peers=2
+00:11:11.038 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="" left=0 peers=2
+00:11:11.062 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="" left=44302336 peers=2
+00:11:11.063 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="" left=51380224 peers=2
+00:11:13.051 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="" left=0 peers=2
+00:11:13.064 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="" left=40108032 peers=2
+00:11:13.064 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="" left=50593792 peers=2
+00:11:15.059 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="" left=0 peers=2
+00:11:15.064 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="" left=35913728 peers=2
+00:11:15.065 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="" left=50069504 peers=2
+00:11:17.066 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...7c8d65e3 addr=10.0.0.3:6882 event="" left=31719424 peers=2
+00:11:17.066 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...748a4a3c addr=10.0.0.4:6883 event="" left=49545216 peers=2
+00:11:17.067 announce info_hash=60fb784368a2b3b5b946ecb714959c5846ae9cb6 peer_id=...73463bf2 addr=10.0.0.2:6881 event="" left=0 peers=2

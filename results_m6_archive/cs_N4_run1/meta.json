@@ -1,0 +1,48 @@
+{
+  "D_s": 87.837375264,
+  "bound_s": 83.88608,
+  "cap_check": {
+    "pass": true,
+    "skipped": false,
+    "tests": [
+      {
+        "bits_per_second": 19102657.315572478,
+        "cap_mbps": 20,
+        "client": "seed",
+        "pass": true,
+        "port": 5201,
+        "retransmits": 17,
+        "reverse": false
+      },
+      {
+        "bits_per_second": 4942645.50243548,
+        "cap_mbps": 5,
+        "client": "l1",
+        "pass": true,
+        "port": 5202,
+        "retransmits": 0,
+        "reverse": false
+      }
+    ]
+  },
+  "dirty_tree": true,
+  "git_commit": "154c4a60dbcec9600dd5c83572389abc70f7e007",
+  "hashes": {
+    "l1": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l2": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l3": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l4": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "seed": "c0ff01a2324146b88ccd3739df0d410b4a990245"
+  },
+  "launch_spread_s": 0.002489637,
+  "logs_valid": true,
+  "mode": "cs",
+  "n": 4,
+  "processes_died_early": false,
+  "ratio": 1.0471031101226806,
+  "reason": "ok",
+  "run": 1,
+  "shaper": "tbf",
+  "timeout_s": 252,
+  "valid": true
+}

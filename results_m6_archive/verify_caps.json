@@ -1,0 +1,107 @@
+{
+  "n": 4,
+  "shaper": "tbf",
+  "secs": 10,
+  "tests": [
+    {
+      "bits_per_second": 19172308.822096832,
+      "retransmits": 0,
+      "client": "seed",
+      "port": 5201,
+      "reverse": false,
+      "cap_mbps": 20,
+      "pass": true
+    },
+    {
+      "bits_per_second": 4707071.442644129,
+      "retransmits": 7,
+      "client": "l1",
+      "port": 5202,
+      "reverse": false,
+      "cap_mbps": 5,
+      "pass": true
+    },
+    {
+      "bits_per_second": 5051099190.6326,
+      "retransmits": 0,
+      "client": "l1",
+      "port": 5203,
+      "reverse": true,
+      "minimum_mbps": 100,
+      "pass": true
+    }
+  ],
+  "concurrent_uploads": [
+    {
+      "bits_per_second": 19175732.555415828,
+      "retransmits": 0,
+      "client": "seed",
+      "port": 5204,
+      "reverse": false,
+      "cap_mbps": 20,
+      "pass": true
+    },
+    {
+      "bits_per_second": 4706143.77908993,
+      "retransmits": 0,
+      "client": "l1",
+      "port": 5205,
+      "reverse": false,
+      "cap_mbps": 5,
+      "pass": true
+    },
+    {
+      "bits_per_second": 4708248.44898243,
+      "retransmits": 0,
+      "client": "l2",
+      "port": 5206,
+      "reverse": false,
+      "cap_mbps": 5,
+      "pass": true
+    },
+    {
+      "bits_per_second": 4708187.84649681,
+      "retransmits": 0,
+      "client": "l3",
+      "port": 5207,
+      "reverse": false,
+      "cap_mbps": 5,
+      "pass": true
+    },
+    {
+      "bits_per_second": 4708249.858361123,
+      "retransmits": 0,
+      "client": "l4",
+      "port": 5208,
+      "reverse": false,
+      "cap_mbps": 5,
+      "pass": true
+    }
+  ],
+  "latency_under_load": {
+    "samples": 50,
+    "median_ms": 28.75,
+    "p95_ms": 42.6,
+    "max_ms": 43.7,
+    "pass": true,
+    "upload": {
+      "bits_per_second": 4698512.437248176,
+      "retransmits": 0
+    }
+  },
+  "offload_fix": [],
+  "offload_fix_needed": false,
+  "qdiscs": [
+    {
+      "host": "seed",
+      "interface": "seed-eth0",
+      "qdisc": "qdisc tbf 5: root refcnt 13 rate 20Mbit burst 15000b lat 6ms"
+    },
+    {
+      "host": "l1",
+      "interface": "l1-eth0",
+      "qdisc": "qdisc tbf 5: root refcnt 13 rate 5Mbit burst 15000b lat 24ms"
+    }
+  ],
+  "pass": true
+}

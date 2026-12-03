@@ -1,0 +1,22 @@
+{
+  "D_s": 43.91961142,
+  "bound_s": 41.94304,
+  "dirty_tree": true,
+  "git_commit": "3f5108e0f831fedde2bd04c8f240e359af17021b",
+  "hashes": {
+    "l1": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l2": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "seed": "c0ff01a2324146b88ccd3739df0d410b4a990245"
+  },
+  "launch_spread_s": 0.000596657,
+  "logs_valid": true,
+  "mode": "cs",
+  "n": 2,
+  "processes_died_early": false,
+  "ratio": 1.0471251349449158,
+  "reason": "ok",
+  "run": 1,
+  "shaper": "tbf",
+  "timeout_s": 126,
+  "valid": true
+}
