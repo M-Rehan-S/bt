@@ -622,3 +622,93 @@ func TestSweepRequestTimeoutsAndRejectBadPieceBlocks(t *testing.T) {
 		t.Fatal("expected block (0, 16384) to be re-requested after timeout")
 	}
 }
+
+func TestDuplicateBlockClearsInflightAndRefillsPipeline(t *testing.T) {
+	// 2 pieces of 32,768 bytes (2 blocks each): peer B sends a late block for piece 0 block 0
+	// after peer A was assigned piece 0 and requested block 0. When peer A's response arrives
+	// as a duplicate, peer A must clear (0, 0) from inflight and refill its pipeline.
+	tor, data := makeTestTorrentAndData(t, 65536, 32768)
+	store, err := OpenStorage(filepath.Join(t.TempDir(), "out.bin"), tor, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	c1, c2 := net.Pipe()
+	defer c1.Close()
+	defer c2.Close()
+
+	stats := &Stats{}
+	pcA := newPeerConn(c1, "", true, stats)
+	pcB := newPeerConn(c2, "", false, stats)
+	bf := wire.NewBitfield(2)
+	bf.Set(0)
+	bf.Set(1)
+
+	peerA := makePeerID('A')
+	peerB := makePeerID('B')
+	book := newPieceBook(2, false)
+	book.sizes = []int{32768, 32768}
+
+	// Peer B requested block (0, 0) earlier and was choked/released.
+	if !book.assign(0, peerB, 32768) {
+		t.Fatal("assign peerB")
+	}
+	if _, ok := book.nextMissing(0, peerB); !ok {
+		t.Fatal("request block 0 for peerB")
+	}
+	book.release(peerB)
+
+	// Peer A takes over piece 0 and requests block 0.
+	psA := &peerState{
+		pc:           pcA,
+		peerID:       peerA,
+		peerChoking:  false,
+		amChoking:    true,
+		bitfield:     bf,
+		inflight:     map[blockKey]time.Time{{idx: 0, begin: 0}: time.Now()},
+		currentPiece: 0,
+	}
+	if !book.assign(0, peerA, 32768) {
+		t.Fatal("assign peerA")
+	}
+	if _, ok := book.nextMissing(0, peerA); !ok {
+		t.Fatal("request block 0 for peerA")
+	}
+
+	coord := &coordinator{
+		cfg:         Config{Torrent: tor},
+		store:       store,
+		logger:      &Logger{},
+		stats:       stats,
+		rng:         newCoordinatorRNG(),
+		numPieces:   2,
+		ourBitfield: wire.NewBitfield(2),
+		pieces:      book.pieces,
+		book:        book,
+		peers:       map[*peerConn]*peerState{pcA: psA},
+		byPeerID:    map[[20]byte]*peerConn{peerA: pcA},
+	}
+
+	// Peer B's late block arrives first and fills block (0, 0).
+	if err := coord.handlePiece(pcB, nil, wire.NewPiece(0, 0, data[:maxBlockLen])); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := psA.inflight[blockKey{idx: 0, begin: 0}]; !ok {
+		t.Fatal("expected peerA inflight to still track (0, 0) before peerA responds")
+	}
+
+	// Peer A's response arrives as a duplicate; inflight must drop (0, 0) and refill pipeline.
+	if err := coord.handlePiece(pcA, psA, wire.NewPiece(0, 0, data[:maxBlockLen])); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := psA.inflight[blockKey{idx: 0, begin: 0}]; ok {
+		t.Fatal("duplicate response left (0, 0) stuck in peerA inflight")
+	}
+	if coord.discarded["duplicate"] != 1 {
+		t.Fatalf("duplicate discard count = %d, want 1", coord.discarded["duplicate"])
+	}
+	if len(psA.inflight) == 0 {
+		t.Fatal("expected peerA pipeline to refill after clearing duplicate inflight key")
+	}
+}

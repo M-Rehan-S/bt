@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -47,11 +48,11 @@ def default_timeout(n):
 
 def git_metadata():
     commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
+        ["git", "-c", f"safe.directory={ROOT}", "rev-parse", "HEAD"], cwd=ROOT, check=True,
         capture_output=True, text=True,
     ).stdout.strip()
     status = subprocess.run(
-        ["git", "status", "--porcelain"], cwd=ROOT, check=True,
+        ["git", "-c", f"safe.directory={ROOT}", "status", "--porcelain"], cwd=ROOT, check=True,
         capture_output=True, text=True,
     ).stdout
     return commit, bool(status.strip())
@@ -309,6 +310,12 @@ def main():
     seed = tracker = leechers = None
     start_ns = None
     swarm_cpu_start = swarm_cpu_end = None
+    previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+    def handle_sigterm(_signum, _frame):
+        raise KeyboardInterrupt()
+
+    signal.signal(signal.SIGTERM, handle_sigterm)
 
     try:
         if commit == "unknown":
@@ -471,7 +478,7 @@ def main():
         if start_times:
             start_ns = min(start_times)
             metadata["launch_spread_s"] = launch_spread(log_paths[1:])
-        if len(complete_times) == args.n and start_ns is not None:
+        if len(complete_times) == args.n and start_times:
             distribution_s = (max(complete_times) - min(start_times)) / 1_000_000_000
             metadata["D"] = float(distribution_s)
             metadata["ratio"] = distribution_s / bound if bound else None
@@ -491,6 +498,7 @@ def main():
         reasons.append(f"error:{exc}")
         print(f"ERROR: {exc}", file=sys.stderr)
     finally:
+        signal.signal(signal.SIGTERM, previous_sigterm)
         stop_processes(processes)
         if net is not None:
             try:

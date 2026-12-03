@@ -341,6 +341,16 @@ func (c *coordinator) sweepRequestTimeouts(now time.Time) {
 	}
 }
 
+func (c *coordinator) clearInflightAndRefill(ps *peerState, key blockKey) {
+	if ps == nil {
+		return
+	}
+	if _, ok := ps.inflight[key]; ok {
+		delete(ps.inflight, key)
+		c.fillPipeline(ps)
+	}
+}
+
 func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message) error {
 	idx, begin, data, err := wire.ParsePiece(msg)
 	if err != nil {
@@ -357,6 +367,7 @@ func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message
 	p := &c.pieces[pIdx]
 	if p.state == pieceDone {
 		c.countDiscard("piece_done")
+		c.clearInflightAndRefill(ps, key)
 		return nil
 	}
 	psize := c.store.PieceSize(pIdx)
@@ -373,6 +384,8 @@ func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message
 	blockIdx := int(begin) / maxBlockLen
 	if blockIdx < len(p.blocks) && p.blocks[blockIdx].state == blockReceived {
 		c.countDiscard("duplicate")
+		// A late block from another peer may have already filled this slot while ps still had it inflight.
+		c.clearInflightAndRefill(ps, key)
 		return nil
 	}
 	accepted, complete := c.book.accept(pIdx, int(begin), data)
@@ -408,7 +421,7 @@ func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message
 			}
 
 			from := "unknown"
-			if ps != nil {
+			if pc != nil {
 				from = pc.addr
 			}
 			c.logger.PieceOK(pIdx, from)
@@ -426,7 +439,7 @@ func (c *coordinator) handlePiece(pc *peerConn, ps *peerState, msg *wire.Message
 			c.fillAllPipelines()
 		} else {
 			from := "unknown"
-			if ps != nil {
+			if pc != nil {
 				from = pc.addr
 			}
 			c.logger.HashFail(pIdx, from)

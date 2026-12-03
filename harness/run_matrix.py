@@ -176,7 +176,8 @@ def print_plan(runs, cooldown):
 
 def run_git(*command):
     return subprocess.run(
-        ["git", *command], cwd=ROOT, check=True, capture_output=True, text=True
+        ["git", "-c", f"safe.directory={ROOT}", *command],
+        cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout
 
 
@@ -636,8 +637,7 @@ def status_report(args, results):
             meta = load_meta(path)
             if meta and valid_meta(meta):
                 metas.append(meta)
-                if meta.get("fingerprint"):
-                    fingerprints.add(meta["fingerprint"])
+                fingerprints.add(meta.get("fingerprint"))
         ds = [meta["D"] for meta in metas]
         ratios = [value / bound(mode, n) for value in ds]
         cpus = [meta.get("cpu_busy_pct") for meta in metas if isinstance(meta.get("cpu_busy_pct"), (int, float))]

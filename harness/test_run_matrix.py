@@ -161,5 +161,38 @@ class MatrixRunnerTests(unittest.TestCase):
             code = run_matrix.main(args)
         self.assertEqual(code, 2)
         self.assertIn("--allow-dirty", output.getvalue())
+
+    def test_stale_binary_refuses_without_running(self):
+        args = [
+            "--ns", "2", "--modes", "cs", "--reps", "1",
+            "--results-dir", str(self.results), "--runner", str(FAKE_RUNNER),
+            "--allow-dirty",
+        ]
+        output = io.StringIO()
+        with mock.patch.object(run_matrix, "stale_binaries", return_value=["bin/client is older than a Go source file"]), \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = run_matrix.main(args)
+        self.assertEqual(code, 2)
+        self.assertIn("make build", output.getvalue())
+
+    def test_list_and_status_modes(self):
+        code, list_out = self.invoke("--list", ns="2,4", modes="cs,p2p", reps="1")
+        self.assertEqual(code, 0)
+        lines = [line for line in list_out.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 5)
+        self.assertRegex(lines[0], r"^001 rep1 (cs|p2p) N=(2|4) run=1$")
+        self.assertRegex(lines[-1], r"^4 runs, estimated \d+ min$")
+
+        self.assertEqual(self.invoke(ns="2", modes="cs,p2p", reps="1")[0], 0)
+        p2p_meta_path = self.results / "p2p_N2_run1" / "meta.json"
+        p2p_meta = json.loads(p2p_meta_path.read_text(encoding="utf-8"))
+        p2p_meta["fingerprint"] = "different-fingerprint"
+        p2p_meta_path.write_text(json.dumps(p2p_meta), encoding="utf-8")
+
+        code, status_out = self.invoke("--status", ns="2", modes="cs,p2p", reps="1")
+        self.assertEqual(code, 0)
+        self.assertIn("WARNING: valid runs have more than one fingerprint", status_out)
+
+
 if __name__ == "__main__":
     unittest.main()
