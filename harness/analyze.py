@@ -344,7 +344,7 @@ def plot_throughput_over_time(runs, out_dir):
         ax.set_title(titles[mode])
         ax.set_xlabel("Elapsed time (s)")
         ax.grid(True, linestyle=":", alpha=0.6)
-        ax.legend(loc="upper right")
+        ax.legend(loc="upper left")
 
     axes[0].set_ylabel("Download throughput (Mbps)")
     fig.suptitle(f"Per-Peer Download Throughput Over Time (N={chosen_n})", y=1.02)
