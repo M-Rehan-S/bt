@@ -1,0 +1,60 @@
+{
+  "D": 61.787364088,
+  "bound_s": 55.92405333333333,
+  "cap_check": {
+    "pass": true,
+    "skipped": false,
+    "tests": [
+      {
+        "bits_per_second": 19098625.10245301,
+        "cap_mbps": 20,
+        "client": "seed",
+        "pass": true,
+        "port": 5201,
+        "retransmits": 6,
+        "reverse": false
+      },
+      {
+        "bits_per_second": 4942774.258004958,
+        "cap_mbps": 5,
+        "client": "l1",
+        "pass": true,
+        "port": 5202,
+        "retransmits": 0,
+        "reverse": false
+      }
+    ]
+  },
+  "cap_leech_mbps": 4.942774258004958,
+  "cap_seed_mbps": 19.09862510245301,
+  "commit": "8f23f366fa44a57bb7b263733ba84359c04acf54",
+  "cpu_busy_pct": 3.7184686232730773,
+  "dirty": true,
+  "dirty_tree": true,
+  "fingerprint": "3d0a73c5e3d81c953f409aa5d0c0273065247a92e6a4ec7ae8f0b4328f399365",
+  "git_commit": "8f23f366fa44a57bb7b263733ba84359c04acf54",
+  "hashes": {
+    "l1": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l2": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l3": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l4": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l5": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l6": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l7": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "l8": "c0ff01a2324146b88ccd3739df0d410b4a990245",
+    "seed": "c0ff01a2324146b88ccd3739df0d410b4a990245"
+  },
+  "launch_spread_s": 0.006828936,
+  "loadavg_end": 0.6376953125,
+  "loadavg_start": 0.40966796875,
+  "logs_valid": true,
+  "mode": "p2p",
+  "n": 8,
+  "processes_died_early": false,
+  "ratio": 1.1048441664218902,
+  "reason": "ok",
+  "run": 1,
+  "shaper": "tbf",
+  "timeout_s": 283.696,
+  "valid": true
+}

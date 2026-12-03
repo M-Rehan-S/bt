@@ -1,0 +1,12 @@
+20:04:18.517 [seed] connected (incoming) addr=10.0.0.3:45856 peer=-RZ0001-4e3af1a5
+20:04:18.517 [seed] connected (incoming) addr=10.0.0.4:39588 peer=-RZ0001-b7d9ee36
+20:04:18.517 [seed] rechoke: unchoked=[-RZ0001-4e3af1a5] interested=1
+20:04:18.517 [seed] rechoke: unchoked=[-RZ0001-4e3af1a5 -RZ0001-b7d9ee36] interested=2
+20:04:20.500 [seed] duplicate peer=-RZ0001-b7d9ee36: closed incoming (10.0.0.4:39588), kept outgoing (10.0.0.4:6883)
+20:04:20.501 [seed] rechoke: unchoked=[-RZ0001-4e3af1a5] interested=1
+20:04:20.501 [seed] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-b7d9ee36
+20:04:20.501 [seed] duplicate peer=-RZ0001-4e3af1a5: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:45856)
+20:04:20.511 [seed] rechoke: unchoked=[-RZ0001-4e3af1a5 -RZ0001-b7d9ee36] interested=2
+20:04:43.793 [seed] rechoke: unchoked=[-RZ0001-b7d9ee36] interested=1
+20:05:02.428 [seed] rechoke: unchoked=[] interested=0
+20:05:02.615 [seed] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:0 disconnect:0 timeout:0} rechokes=14

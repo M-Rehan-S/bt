@@ -1,0 +1,21 @@
+19:51:21.499 [l6] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-bd812f35
+19:51:21.499 [l6] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-17d1c040
+19:51:21.499 [l6] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-6de00eca
+19:51:21.499 [l6] connected (outgoing) addr=10.0.0.5:6884 peer=-RZ0001-49c1b367
+19:51:21.500 [l6] connected (outgoing) addr=10.0.0.7:6886 peer=-RZ0001-f96c61f1
+19:51:21.500 [l6] connected (incoming) addr=10.0.0.9:34784 peer=-RZ0001-02d42c91
+19:51:21.501 [l6] connected (incoming) addr=10.0.0.10:38768 peer=-RZ0001-eb701fec
+19:51:21.528 [l6] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-e97b8ae8
+19:51:23.478 [l6] duplicate peer=-RZ0001-e97b8ae8: closed incoming (10.0.0.2:52252), kept outgoing (10.0.0.2:6881)
+19:51:23.495 [l6] duplicate peer=-RZ0001-17d1c040: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:39646)
+19:51:23.495 [l6] connected (incoming) addr=10.0.0.3:39646 peer=-RZ0001-17d1c040
+19:51:23.496 [l6] duplicate peer=-RZ0001-6de00eca: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:46730)
+19:51:23.496 [l6] connected (incoming) addr=10.0.0.4:46730 peer=-RZ0001-6de00eca
+19:51:23.496 [l6] duplicate peer=-RZ0001-49c1b367: closed outgoing (10.0.0.5:6884), kept incoming (10.0.0.5:44096)
+19:51:23.496 [l6] connected (incoming) addr=10.0.0.5:44096 peer=-RZ0001-49c1b367
+19:51:23.497 [l6] duplicate peer=-RZ0001-bd812f35: closed incoming (10.0.0.6:58982), kept outgoing (10.0.0.6:6885)
+19:51:23.498 [l6] duplicate peer=-RZ0001-f96c61f1: closed incoming (10.0.0.7:33510), kept outgoing (10.0.0.7:6886)
+19:51:23.498 [l6] duplicate peer=-RZ0001-02d42c91: closed outgoing (10.0.0.9:6888), kept incoming (10.0.0.9:34784)
+19:51:23.498 [l6] duplicate peer=-RZ0001-eb701fec: closed incoming (10.0.0.10:38768), kept outgoing (10.0.0.10:6889)
+19:51:23.499 [l6] connected (outgoing) addr=10.0.0.10:6889 peer=-RZ0001-eb701fec
+19:54:17.305 [l6] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:53 disconnect:0 timeout:0} rechokes=58

@@ -1,0 +1,39 @@
+19:58:07.192 [l6] connected (incoming) addr=10.0.0.9:53092 peer=-RZ0001-a916fab8
+19:58:07.193 [l6] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-ab8fb308
+19:58:07.194 [l6] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-c5c3a5e0
+19:58:07.194 [l6] connected (outgoing) addr=10.0.0.5:6884 peer=-RZ0001-a92e1410
+19:58:07.194 [l6] connected (outgoing) addr=10.0.0.7:6886 peer=-RZ0001-93c66840
+19:58:07.194 [l6] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-6859991f
+19:58:07.197 [l6] connected (incoming) addr=10.0.0.11:35846 peer=-RZ0001-91de3396
+19:58:07.200 [l6] connected (incoming) addr=10.0.0.10:41140 peer=-RZ0001-9f812606
+19:58:07.200 [l6] connected (incoming) addr=10.0.0.12:36532 peer=-RZ0001-adb47b9c
+19:58:07.203 [l6] connected (incoming) addr=10.0.0.13:60224 peer=-RZ0001-aff6e434
+19:58:07.206 [l6] connected (incoming) addr=10.0.0.14:33242 peer=-RZ0001-4f56fc56
+19:58:07.207 [l6] connected (incoming) addr=10.0.0.16:55186 peer=-RZ0001-09f6ba4d
+19:58:07.210 [l6] connected (incoming) addr=10.0.0.17:36142 peer=-RZ0001-151db609
+19:58:07.211 [l6] connected (incoming) addr=10.0.0.15:34624 peer=-RZ0001-74d5f9e5
+19:58:07.213 [l6] connected (incoming) addr=10.0.0.18:59016 peer=-RZ0001-b8274207
+19:58:07.218 [l6] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-c9a7c656
+19:58:09.182 [l6] duplicate peer=-RZ0001-c9a7c656: closed incoming (10.0.0.2:45372), kept outgoing (10.0.0.2:6881)
+19:58:09.190 [l6] connected (incoming) addr=10.0.0.3:60902 peer=-RZ0001-6859991f
+19:58:09.190 [l6] duplicate peer=-RZ0001-a92e1410: closed incoming (10.0.0.5:47730), kept outgoing (10.0.0.5:6884)
+19:58:09.191 [l6] duplicate peer=-RZ0001-ab8fb308: closed incoming (10.0.0.4:34028), kept outgoing (10.0.0.4:6883)
+19:58:09.193 [l6] duplicate peer=-RZ0001-c5c3a5e0: closed incoming (10.0.0.6:40466), kept outgoing (10.0.0.6:6885)
+19:58:09.193 [l6] duplicate peer=-RZ0001-93c66840: closed incoming (10.0.0.7:39088), kept outgoing (10.0.0.7:6886)
+19:58:09.194 [l6] duplicate peer=-RZ0001-adb47b9c: closed incoming (10.0.0.12:36532), kept outgoing (10.0.0.12:6891)
+19:58:09.194 [l6] connected (outgoing) addr=10.0.0.12:6891 peer=-RZ0001-adb47b9c
+19:58:09.194 [l6] duplicate peer=-RZ0001-9f812606: closed incoming (10.0.0.10:41140), kept outgoing (10.0.0.10:6889)
+19:58:09.194 [l6] connected (outgoing) addr=10.0.0.10:6889 peer=-RZ0001-9f812606
+19:58:09.194 [l6] duplicate peer=-RZ0001-09f6ba4d: closed outgoing (10.0.0.16:6895), kept incoming (10.0.0.16:55186)
+19:58:09.194 [l6] duplicate peer=-RZ0001-91de3396: closed incoming (10.0.0.11:35846), kept outgoing (10.0.0.11:6890)
+19:58:09.194 [l6] connected (outgoing) addr=10.0.0.11:6890 peer=-RZ0001-91de3396
+19:58:09.195 [l6] duplicate peer=-RZ0001-151db609: closed outgoing (10.0.0.17:6896), kept incoming (10.0.0.17:36142)
+19:58:09.195 [l6] duplicate peer=-RZ0001-b8274207: closed incoming (10.0.0.18:59016), kept outgoing (10.0.0.18:6897)
+19:58:09.195 [l6] connected (outgoing) addr=10.0.0.18:6897 peer=-RZ0001-b8274207
+19:58:09.195 [l6] duplicate peer=-RZ0001-aff6e434: closed incoming (10.0.0.13:60224), kept outgoing (10.0.0.13:6892)
+19:58:09.195 [l6] connected (outgoing) addr=10.0.0.13:6892 peer=-RZ0001-aff6e434
+19:58:09.195 [l6] duplicate peer=-RZ0001-a916fab8: closed incoming (10.0.0.9:53092), kept outgoing (10.0.0.9:6888)
+19:58:09.195 [l6] connected (outgoing) addr=10.0.0.9:6888 peer=-RZ0001-a916fab8
+19:58:09.195 [l6] duplicate peer=-RZ0001-4f56fc56: closed outgoing (10.0.0.14:6893), kept incoming (10.0.0.14:33242)
+19:58:09.195 [l6] duplicate peer=-RZ0001-74d5f9e5: closed outgoing (10.0.0.15:6894), kept incoming (10.0.0.15:34624)
+20:04:00.939 [l6] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:125 disconnect:0 timeout:0} rechokes=117

@@ -1,0 +1,68 @@
+19:50:02.336 [l8] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-d7ffbe4f
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-52843833
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.8:6887 peer=-RZ0001-7f3fab15
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.9:6888 peer=-RZ0001-bedb7812
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.7:6886 peer=-RZ0001-cf42b6c3
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-2b6c906e
+19:50:02.337 [l8] connected (outgoing) addr=10.0.0.5:6884 peer=-RZ0001-792388c0
+19:50:02.361 [l8] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-d783097a
+19:50:03.878 [l8] rechoke: unchoked=[-RZ0001-d7ffbe4f] interested=1
+19:50:04.095 [l8] rechoke: unchoked=[-RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=2
+19:50:04.098 [l8] rechoke: unchoked=[-RZ0001-bedb7812 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=3
+19:50:04.134 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-bedb7812 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=4
+19:50:04.346 [l8] duplicate peer=-RZ0001-7f3fab15: closed outgoing (10.0.0.8:6887), kept incoming (10.0.0.8:60724)
+19:50:04.346 [l8] connected (incoming) addr=10.0.0.8:60724 peer=-RZ0001-7f3fab15
+19:50:04.346 [l8] duplicate peer=-RZ0001-d7ffbe4f: closed outgoing (10.0.0.6:6885), kept incoming (10.0.0.6:42796)
+19:50:04.346 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-bedb7812 -RZ0001-cf42b6c3] interested=4
+19:50:04.346 [l8] connected (incoming) addr=10.0.0.6:42796 peer=-RZ0001-d7ffbe4f
+19:50:04.347 [l8] duplicate peer=-RZ0001-d783097a: closed outgoing (10.0.0.2:6881), kept incoming (10.0.0.2:53600)
+19:50:04.347 [l8] connected (incoming) addr=10.0.0.2:53600 peer=-RZ0001-d783097a
+19:50:04.424 [l8] duplicate peer=-RZ0001-2b6c906e: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:53978)
+19:50:04.424 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-bedb7812 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=5
+19:50:04.424 [l8] connected (incoming) addr=10.0.0.3:53978 peer=-RZ0001-2b6c906e
+19:50:04.427 [l8] duplicate peer=-RZ0001-cf42b6c3: closed outgoing (10.0.0.7:6886), kept incoming (10.0.0.7:42154)
+19:50:04.427 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-bedb7812 -RZ0001-d7ffbe4f] interested=4
+19:50:04.427 [l8] connected (incoming) addr=10.0.0.7:42154 peer=-RZ0001-cf42b6c3
+19:50:04.435 [l8] duplicate peer=-RZ0001-bedb7812: closed outgoing (10.0.0.9:6888), kept incoming (10.0.0.9:47900)
+19:50:04.435 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=3
+19:50:04.435 [l8] connected (incoming) addr=10.0.0.9:47900 peer=-RZ0001-bedb7812
+19:50:04.435 [l8] duplicate peer=-RZ0001-792388c0: closed outgoing (10.0.0.5:6884), kept incoming (10.0.0.5:48910)
+19:50:04.435 [l8] connected (incoming) addr=10.0.0.5:48910 peer=-RZ0001-792388c0
+19:50:04.446 [l8] duplicate peer=-RZ0001-52843833: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:33840)
+19:50:04.446 [l8] rechoke: unchoked=[-RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=2
+19:50:04.446 [l8] connected (incoming) addr=10.0.0.4:33840 peer=-RZ0001-52843833
+19:50:04.465 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=3
+19:50:04.499 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-7f3fab15 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=4
+19:50:05.096 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-cf42b6c3] interested=6
+19:50:05.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-bedb7812] interested=6
+19:50:05.963 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-bedb7812] interested=5
+19:50:06.489 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-cf42b6c3] interested=4
+19:50:06.582 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0] interested=3
+19:50:07.199 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-d7ffbe4f] interested=4
+19:50:07.393 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=5
+19:50:07.500 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-bedb7812] interested=5
+19:50:08.380 [l8] rechoke: unchoked=[-RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-bedb7812 -RZ0001-d7ffbe4f] interested=7
+19:50:11.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-bedb7812] interested=7
+19:50:14.335 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=7
+19:50:17.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-d7ffbe4f] interested=7
+19:50:20.334 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-bedb7812 -RZ0001-d7ffbe4f] interested=7
+19:50:23.338 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-792388c0 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=7
+19:50:26.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=7
+19:50:29.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-cf42b6c3] interested=7
+19:50:32.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-792388c0 -RZ0001-7f3fab15 -RZ0001-bedb7812] interested=7
+19:50:35.335 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-7f3fab15 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=7
+19:50:38.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-bedb7812 -RZ0001-cf42b6c3] interested=7
+19:50:41.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-7f3fab15 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=7
+19:50:44.335 [l8] rechoke: unchoked=[-RZ0001-7f3fab15 -RZ0001-bedb7812 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=7
+19:50:46.392 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-bedb7812 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=6
+19:50:47.335 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-792388c0 -RZ0001-bedb7812 -RZ0001-cf42b6c3] interested=6
+19:50:50.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-bedb7812 -RZ0001-d7ffbe4f] interested=6
+19:50:53.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-bedb7812] interested=6
+19:50:56.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-d7ffbe4f] interested=6
+19:50:59.335 [l8] rechoke: unchoked=[-RZ0001-2b6c906e -RZ0001-52843833 -RZ0001-792388c0 -RZ0001-cf42b6c3] interested=6
+19:51:01.636 [l8] rechoke: unchoked=[-RZ0001-52843833 -RZ0001-792388c0 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=4
+19:51:01.649 [l8] rechoke: unchoked=[-RZ0001-792388c0 -RZ0001-cf42b6c3 -RZ0001-d7ffbe4f] interested=3
+19:51:03.280 [l8] rechoke: unchoked=[-RZ0001-792388c0 -RZ0001-cf42b6c3] interested=2
+19:51:03.632 [l8] rechoke: unchoked=[-RZ0001-792388c0] interested=1
+19:51:04.115 [l8] rechoke: unchoked=[] interested=0
+19:51:04.270 [l8] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:140 disconnect:17 timeout:0} rechokes=20

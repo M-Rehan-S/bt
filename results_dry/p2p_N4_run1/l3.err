@@ -1,0 +1,24 @@
+19:54:34.420 [l3] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-4c11312b
+19:54:34.420 [l3] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-45a6d416
+19:54:34.421 [l3] connected (incoming) addr=10.0.0.6:56268 peer=-RZ0001-02ebe858
+19:54:34.432 [l3] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-68302c04
+19:54:34.940 [l3] rechoke: unchoked=[-RZ0001-4c11312b] interested=1
+19:54:35.305 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-4c11312b] interested=2
+19:54:35.347 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416 -RZ0001-4c11312b] interested=3
+19:54:35.433 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416] interested=2
+19:54:35.700 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416 -RZ0001-4c11312b] interested=3
+19:54:36.408 [l3] duplicate peer=-RZ0001-68302c04: closed outgoing (10.0.0.2:6881), kept incoming (10.0.0.2:49770)
+19:54:36.408 [l3] connected (incoming) addr=10.0.0.2:49770 peer=-RZ0001-68302c04
+19:54:36.496 [l3] duplicate peer=-RZ0001-4c11312b: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:41922)
+19:54:36.497 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416] interested=2
+19:54:36.497 [l3] connected (incoming) addr=10.0.0.4:41922 peer=-RZ0001-4c11312b
+19:54:36.505 [l3] duplicate peer=-RZ0001-45a6d416: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:56504)
+19:54:36.506 [l3] rechoke: unchoked=[-RZ0001-02ebe858] interested=1
+19:54:36.506 [l3] connected (incoming) addr=10.0.0.3:56504 peer=-RZ0001-45a6d416
+19:54:36.515 [l3] duplicate peer=-RZ0001-02ebe858: closed outgoing (10.0.0.6:6885), kept incoming (10.0.0.6:56268)
+19:54:36.551 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416] interested=2
+19:54:36.554 [l3] rechoke: unchoked=[-RZ0001-02ebe858 -RZ0001-45a6d416 -RZ0001-4c11312b] interested=3
+19:55:20.346 [l3] rechoke: unchoked=[-RZ0001-45a6d416 -RZ0001-4c11312b] interested=2
+19:55:21.418 [l3] rechoke: unchoked=[-RZ0001-4c11312b] interested=1
+19:55:21.589 [l3] rechoke: unchoked=[] interested=0
+19:55:21.708 [l3] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:5} released_blocks={choke:10 disconnect:15 timeout:0} rechokes=15

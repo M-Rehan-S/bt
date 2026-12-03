@@ -1,0 +1,11 @@
+19:48:17.466 [l3] connected (incoming) addr=10.0.0.4:35808 peer=-RZ0001-3a839281
+19:48:17.466 [l3] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-ab5eaa95
+19:48:17.466 [l3] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-5edede40
+19:48:17.467 [l3] connected (incoming) addr=10.0.0.6:59674 peer=-RZ0001-13ea277b
+19:48:19.448 [l3] duplicate peer=-RZ0001-ab5eaa95: closed incoming (10.0.0.2:32912), kept outgoing (10.0.0.2:6881)
+19:48:19.466 [l3] duplicate peer=-RZ0001-5edede40: closed incoming (10.0.0.3:34314), kept outgoing (10.0.0.3:6882)
+19:48:19.466 [l3] duplicate peer=-RZ0001-3a839281: closed incoming (10.0.0.4:35808), kept outgoing (10.0.0.4:6883)
+19:48:19.466 [l3] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-3a839281
+19:48:19.466 [l3] duplicate peer=-RZ0001-13ea277b: closed incoming (10.0.0.6:59674), kept outgoing (10.0.0.6:6885)
+19:48:19.466 [l3] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-13ea277b
+19:49:45.337 [l3] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:0 disconnect:0 timeout:0} rechokes=29

@@ -1,0 +1,167 @@
+19:58:07.187 [seed] connected (incoming) addr=10.0.0.3:37650 peer=-RZ0001-6859991f
+19:58:07.188 [seed] rechoke: unchoked=[-RZ0001-6859991f] interested=1
+19:58:07.205 [seed] connected (incoming) addr=10.0.0.4:49632 peer=-RZ0001-ab8fb308
+19:58:07.209 [seed] connected (incoming) addr=10.0.0.7:45060 peer=-RZ0001-93c66840
+19:58:07.209 [seed] connected (incoming) addr=10.0.0.8:58210 peer=-RZ0001-918cdc7d
+19:58:07.210 [seed] connected (incoming) addr=10.0.0.5:58314 peer=-RZ0001-a92e1410
+19:58:07.210 [seed] connected (incoming) addr=10.0.0.10:38236 peer=-RZ0001-9f812606
+19:58:07.211 [seed] connected (incoming) addr=10.0.0.9:52768 peer=-RZ0001-a916fab8
+19:58:07.211 [seed] connected (incoming) addr=10.0.0.6:43030 peer=-RZ0001-c5c3a5e0
+19:58:07.213 [seed] connected (incoming) addr=10.0.0.11:43652 peer=-RZ0001-91de3396
+19:58:07.213 [seed] connected (incoming) addr=10.0.0.12:46768 peer=-RZ0001-adb47b9c
+19:58:07.218 [seed] connected (incoming) addr=10.0.0.13:44860 peer=-RZ0001-aff6e434
+19:58:07.218 [seed] connected (incoming) addr=10.0.0.16:51278 peer=-RZ0001-09f6ba4d
+19:58:07.218 [seed] connected (incoming) addr=10.0.0.14:47578 peer=-RZ0001-4f56fc56
+19:58:07.222 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-ab8fb308] interested=2
+19:58:07.222 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-ab8fb308] interested=3
+19:58:07.223 [seed] connected (incoming) addr=10.0.0.17:43222 peer=-RZ0001-151db609
+19:58:07.227 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-ab8fb308 -RZ0001-c5c3a5e0] interested=4
+19:58:07.227 [seed] connected (incoming) addr=10.0.0.15:34308 peer=-RZ0001-74d5f9e5
+19:58:07.227 [seed] connected (incoming) addr=10.0.0.18:33100 peer=-RZ0001-b8274207
+19:58:09.171 [seed] duplicate peer=-RZ0001-a916fab8: closed outgoing (10.0.0.9:6888), kept incoming (10.0.0.9:52768)
+19:58:09.171 [seed] duplicate peer=-RZ0001-aff6e434: closed outgoing (10.0.0.13:6892), kept incoming (10.0.0.13:44860)
+19:58:09.171 [seed] duplicate peer=-RZ0001-74d5f9e5: closed outgoing (10.0.0.15:6894), kept incoming (10.0.0.15:34308)
+19:58:09.171 [seed] duplicate peer=-RZ0001-151db609: closed outgoing (10.0.0.17:6896), kept incoming (10.0.0.17:43222)
+19:58:09.171 [seed] duplicate peer=-RZ0001-918cdc7d: closed outgoing (10.0.0.8:6887), kept incoming (10.0.0.8:58210)
+19:58:09.171 [seed] duplicate peer=-RZ0001-b8274207: closed outgoing (10.0.0.18:6897), kept incoming (10.0.0.18:33100)
+19:58:09.171 [seed] duplicate peer=-RZ0001-91de3396: closed outgoing (10.0.0.11:6890), kept incoming (10.0.0.11:43652)
+19:58:09.171 [seed] duplicate peer=-RZ0001-09f6ba4d: closed outgoing (10.0.0.16:6895), kept incoming (10.0.0.16:51278)
+19:58:09.171 [seed] duplicate peer=-RZ0001-a92e1410: closed outgoing (10.0.0.5:6884), kept incoming (10.0.0.5:58314)
+19:58:09.171 [seed] duplicate peer=-RZ0001-9f812606: closed outgoing (10.0.0.10:6889), kept incoming (10.0.0.10:38236)
+19:58:09.171 [seed] duplicate peer=-RZ0001-4f56fc56: closed outgoing (10.0.0.14:6893), kept incoming (10.0.0.14:47578)
+19:58:09.172 [seed] duplicate peer=-RZ0001-ab8fb308: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:49632)
+19:58:09.172 [seed] duplicate peer=-RZ0001-93c66840: closed outgoing (10.0.0.7:6886), kept incoming (10.0.0.7:45060)
+19:58:09.172 [seed] duplicate peer=-RZ0001-6859991f: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:37650)
+19:58:09.172 [seed] duplicate peer=-RZ0001-adb47b9c: closed outgoing (10.0.0.12:6891), kept incoming (10.0.0.12:46768)
+19:58:09.172 [seed] duplicate peer=-RZ0001-c5c3a5e0: closed outgoing (10.0.0.6:6885), kept incoming (10.0.0.6:43030)
+19:58:10.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-91de3396 -RZ0001-ab8fb308] interested=16
+19:58:13.136 [seed] rechoke: unchoked=[-RZ0001-a916fab8 -RZ0001-a92e1410 -RZ0001-ab8fb308 -RZ0001-aff6e434] interested=16
+19:58:16.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-a916fab8] interested=16
+19:58:19.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-a916fab8 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=16
+19:58:22.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-93c66840] interested=16
+19:58:25.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-9f812606] interested=16
+19:58:28.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-adb47b9c -RZ0001-c5c3a5e0] interested=16
+19:58:31.136 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-aff6e434] interested=16
+19:58:34.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-74d5f9e5 -RZ0001-93c66840 -RZ0001-ab8fb308] interested=16
+19:58:37.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-a916fab8 -RZ0001-adb47b9c -RZ0001-b8274207] interested=16
+19:58:40.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-a916fab8 -RZ0001-b8274207 -RZ0001-c5c3a5e0] interested=16
+19:58:43.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-4f56fc56 -RZ0001-9f812606 -RZ0001-adb47b9c] interested=16
+19:58:46.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-9f812606 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=16
+19:58:49.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-a916fab8 -RZ0001-aff6e434] interested=16
+19:58:52.135 [seed] rechoke: unchoked=[-RZ0001-91de3396 -RZ0001-ab8fb308 -RZ0001-b8274207 -RZ0001-c5c3a5e0] interested=16
+19:58:55.136 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-918cdc7d -RZ0001-aff6e434 -RZ0001-c5c3a5e0] interested=16
+19:58:58.136 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-adb47b9c -RZ0001-aff6e434 -RZ0001-b8274207] interested=16
+19:59:01.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-93c66840 -RZ0001-adb47b9c -RZ0001-c5c3a5e0] interested=16
+19:59:04.135 [seed] rechoke: unchoked=[-RZ0001-93c66840 -RZ0001-a916fab8 -RZ0001-aff6e434 -RZ0001-b8274207] interested=16
+19:59:07.135 [seed] rechoke: unchoked=[-RZ0001-9f812606 -RZ0001-a916fab8 -RZ0001-a92e1410 -RZ0001-c5c3a5e0] interested=16
+19:59:10.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-918cdc7d -RZ0001-a916fab8 -RZ0001-a92e1410] interested=16
+19:59:13.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-a916fab8 -RZ0001-b8274207] interested=16
+19:59:16.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-91de3396 -RZ0001-93c66840 -RZ0001-9f812606] interested=16
+19:59:19.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-a916fab8 -RZ0001-aff6e434 -RZ0001-c5c3a5e0] interested=16
+19:59:22.136 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-a92e1410 -RZ0001-adb47b9c -RZ0001-c5c3a5e0] interested=16
+19:59:25.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-93c66840 -RZ0001-a92e1410 -RZ0001-c5c3a5e0] interested=16
+19:59:28.135 [seed] rechoke: unchoked=[-RZ0001-9f812606 -RZ0001-a916fab8 -RZ0001-ab8fb308 -RZ0001-c5c3a5e0] interested=16
+19:59:31.135 [seed] rechoke: unchoked=[-RZ0001-93c66840 -RZ0001-a916fab8 -RZ0001-ab8fb308 -RZ0001-b8274207] interested=16
+19:59:34.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-a916fab8 -RZ0001-adb47b9c -RZ0001-aff6e434] interested=16
+19:59:37.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-918cdc7d -RZ0001-adb47b9c -RZ0001-b8274207] interested=16
+19:59:40.136 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-a916fab8 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=16
+19:59:43.136 [seed] rechoke: unchoked=[-RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-ab8fb308 -RZ0001-adb47b9c] interested=16
+19:59:46.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-91de3396 -RZ0001-a916fab8 -RZ0001-b8274207] interested=16
+19:59:49.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-a916fab8] interested=16
+19:59:52.136 [seed] rechoke: unchoked=[-RZ0001-91de3396 -RZ0001-a916fab8 -RZ0001-a92e1410 -RZ0001-ab8fb308] interested=16
+19:59:55.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-a92e1410 -RZ0001-adb47b9c -RZ0001-c5c3a5e0] interested=16
+19:59:58.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-ab8fb308 -RZ0001-adb47b9c] interested=16
+20:00:01.136 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-a92e1410 -RZ0001-c5c3a5e0] interested=16
+20:00:04.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-93c66840 -RZ0001-a916fab8 -RZ0001-c5c3a5e0] interested=16
+20:00:07.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-93c66840 -RZ0001-a916fab8] interested=16
+20:00:10.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-a916fab8 -RZ0001-aff6e434] interested=16
+20:00:13.135 [seed] rechoke: unchoked=[-RZ0001-91de3396 -RZ0001-93c66840 -RZ0001-ab8fb308 -RZ0001-aff6e434] interested=16
+20:00:16.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-adb47b9c] interested=16
+20:00:19.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-ab8fb308 -RZ0001-b8274207] interested=16
+20:00:22.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-9f812606] interested=16
+20:00:25.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-918cdc7d -RZ0001-ab8fb308 -RZ0001-adb47b9c] interested=16
+20:00:28.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-151db609 -RZ0001-91de3396 -RZ0001-a916fab8] interested=16
+20:00:31.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-93c66840 -RZ0001-ab8fb308 -RZ0001-b8274207] interested=16
+20:00:34.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-6859991f -RZ0001-74d5f9e5 -RZ0001-918cdc7d] interested=16
+20:00:37.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-ab8fb308] interested=16
+20:00:40.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-b8274207] interested=16
+20:00:43.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-6859991f -RZ0001-74d5f9e5 -RZ0001-91de3396] interested=16
+20:00:46.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-9f812606 -RZ0001-a92e1410 -RZ0001-aff6e434] interested=16
+20:00:49.136 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-c5c3a5e0] interested=16
+20:00:52.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-a92e1410 -RZ0001-aff6e434 -RZ0001-c5c3a5e0] interested=16
+20:00:55.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-ab8fb308 -RZ0001-c5c3a5e0] interested=16
+20:00:58.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-9f812606] interested=16
+20:01:01.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-9f812606 -RZ0001-a916fab8 -RZ0001-c5c3a5e0] interested=16
+20:01:04.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-adb47b9c] interested=16
+20:01:07.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-6859991f -RZ0001-74d5f9e5 -RZ0001-a92e1410] interested=16
+20:01:10.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-aff6e434] interested=16
+20:01:13.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-aff6e434] interested=16
+20:01:16.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-91de3396] interested=16
+20:01:19.136 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-151db609 -RZ0001-ab8fb308 -RZ0001-adb47b9c] interested=16
+20:01:22.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-a916fab8 -RZ0001-aff6e434] interested=16
+20:01:25.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-a92e1410 -RZ0001-ab8fb308 -RZ0001-c5c3a5e0] interested=16
+20:01:28.136 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-a916fab8] interested=16
+20:01:31.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-a916fab8 -RZ0001-c5c3a5e0] interested=16
+20:01:31.988 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-9f812606 -RZ0001-c5c3a5e0] interested=15
+20:01:34.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-ab8fb308 -RZ0001-adb47b9c -RZ0001-aff6e434] interested=15
+20:01:37.136 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-a92e1410 -RZ0001-aff6e434 -RZ0001-c5c3a5e0] interested=15
+20:01:40.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-a92e1410] interested=15
+20:01:43.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-aff6e434] interested=15
+20:01:46.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-93c66840 -RZ0001-adb47b9c -RZ0001-b8274207] interested=15
+20:01:49.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=15
+20:01:52.136 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=15
+20:01:55.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-9f812606] interested=15
+20:01:58.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-ab8fb308] interested=15
+20:02:01.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-adb47b9c] interested=15
+20:02:04.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-74d5f9e5 -RZ0001-ab8fb308 -RZ0001-b8274207] interested=15
+20:02:07.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-aff6e434] interested=15
+20:02:10.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-aff6e434 -RZ0001-b8274207 -RZ0001-c5c3a5e0] interested=15
+20:02:13.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-c5c3a5e0] interested=15
+20:02:16.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-aff6e434 -RZ0001-b8274207] interested=15
+20:02:19.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-adb47b9c -RZ0001-c5c3a5e0] interested=15
+20:02:19.827 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-adb47b9c -RZ0001-b8274207] interested=14
+20:02:22.135 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-a92e1410] interested=14
+20:02:25.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-151db609 -RZ0001-6859991f -RZ0001-91de3396] interested=14
+20:02:28.135 [seed] rechoke: unchoked=[-RZ0001-918cdc7d -RZ0001-93c66840 -RZ0001-ab8fb308 -RZ0001-adb47b9c] interested=14
+20:02:31.136 [seed] rechoke: unchoked=[-RZ0001-6859991f -RZ0001-93c66840 -RZ0001-9f812606 -RZ0001-adb47b9c] interested=14
+20:02:34.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-6859991f -RZ0001-91de3396 -RZ0001-aff6e434] interested=14
+20:02:36.332 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-aff6e434] interested=13
+20:02:37.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-a92e1410] interested=13
+20:02:40.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-a92e1410 -RZ0001-adb47b9c] interested=13
+20:02:43.135 [seed] rechoke: unchoked=[-RZ0001-91de3396 -RZ0001-93c66840 -RZ0001-adb47b9c -RZ0001-b8274207] interested=13
+20:02:46.136 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-4f56fc56 -RZ0001-9f812606 -RZ0001-aff6e434] interested=13
+20:02:49.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-93c66840 -RZ0001-a92e1410 -RZ0001-aff6e434] interested=13
+20:02:52.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-adb47b9c] interested=13
+20:02:52.869 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-b8274207] interested=12
+20:02:55.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-ab8fb308 -RZ0001-aff6e434] interested=12
+20:02:58.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-9f812606 -RZ0001-aff6e434 -RZ0001-b8274207] interested=12
+20:03:01.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-93c66840 -RZ0001-ab8fb308] interested=12
+20:03:04.136 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-ab8fb308] interested=12
+20:03:07.136 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-a92e1410 -RZ0001-b8274207] interested=12
+20:03:10.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-91de3396 -RZ0001-9f812606] interested=12
+20:03:13.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-aff6e434] interested=12
+20:03:16.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-93c66840 -RZ0001-a92e1410 -RZ0001-b8274207] interested=12
+20:03:17.436 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-9f812606 -RZ0001-a92e1410 -RZ0001-b8274207] interested=11
+20:03:19.135 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-91de3396 -RZ0001-ab8fb308 -RZ0001-b8274207] interested=11
+20:03:22.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-ab8fb308 -RZ0001-aff6e434] interested=11
+20:03:23.059 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-aff6e434] interested=10
+20:03:25.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-74d5f9e5 -RZ0001-9f812606 -RZ0001-a92e1410] interested=10
+20:03:28.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-a92e1410] interested=10
+20:03:31.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-a92e1410] interested=10
+20:03:31.211 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-74d5f9e5 -RZ0001-91de3396 -RZ0001-aff6e434] interested=9
+20:03:34.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-918cdc7d -RZ0001-91de3396 -RZ0001-9f812606] interested=9
+20:03:37.135 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-74d5f9e5 -RZ0001-918cdc7d] interested=9
+20:03:40.135 [seed] rechoke: unchoked=[-RZ0001-74d5f9e5 -RZ0001-918cdc7d -RZ0001-91de3396 -RZ0001-aff6e434] interested=9
+20:03:42.250 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-918cdc7d -RZ0001-91de3396 -RZ0001-aff6e434] interested=8
+20:03:43.136 [seed] rechoke: unchoked=[-RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-aff6e434] interested=8
+20:03:46.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-91de3396 -RZ0001-9f812606 -RZ0001-aff6e434] interested=8
+20:03:47.964 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-9f812606 -RZ0001-aff6e434 -RZ0001-b8274207] interested=7
+20:03:48.105 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-918cdc7d -RZ0001-aff6e434 -RZ0001-b8274207] interested=6
+20:03:49.135 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-151db609 -RZ0001-4f56fc56 -RZ0001-aff6e434] interested=6
+20:03:50.300 [seed] rechoke: unchoked=[-RZ0001-09f6ba4d -RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-aff6e434] interested=5
+20:03:52.529 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-918cdc7d -RZ0001-aff6e434 -RZ0001-b8274207] interested=4
+20:03:52.804 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-aff6e434 -RZ0001-b8274207] interested=3
+20:03:53.781 [seed] rechoke: unchoked=[-RZ0001-4f56fc56 -RZ0001-b8274207] interested=2
+20:03:56.670 [seed] rechoke: unchoked=[-RZ0001-b8274207] interested=1
+20:04:00.746 [seed] rechoke: unchoked=[] interested=0
+20:04:00.938 [seed] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:0 disconnect:0 timeout:0} rechokes=117

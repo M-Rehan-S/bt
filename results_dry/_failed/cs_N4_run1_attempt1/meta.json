@@ -1,0 +1,26 @@
+{
+  "D": null,
+  "bound_s": 83.88608,
+  "cap_leech_mbps": null,
+  "cap_seed_mbps": null,
+  "commit": "8f23f366fa44a57bb7b263733ba84359c04acf54",
+  "cpu_busy_pct": null,
+  "dirty": false,
+  "dirty_tree": false,
+  "fingerprint": "3d0a73c5e3d81c953f409aa5d0c0273065247a92e6a4ec7ae8f0b4328f399365",
+  "git_commit": "8f23f366fa44a57bb7b263733ba84359c04acf54",
+  "hashes": {
+    "seed": "c0ff01a2324146b88ccd3739df0d410b4a990245"
+  },
+  "launch_spread_s": null,
+  "loadavg_end": null,
+  "loadavg_start": null,
+  "mode": "cs",
+  "n": 4,
+  "ratio": null,
+  "reason": "interrupted",
+  "run": 1,
+  "shaper": "tbf",
+  "timeout_s": 185.829,
+  "valid": false
+}

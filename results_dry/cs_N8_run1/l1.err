@@ -1,0 +1,23 @@
+19:51:21.495 [l1] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-e97b8ae8
+19:51:21.496 [l1] connected (incoming) addr=10.0.0.5:60324 peer=-RZ0001-49c1b367
+19:51:21.496 [l1] connected (incoming) addr=10.0.0.4:37670 peer=-RZ0001-6de00eca
+19:51:21.498 [l1] connected (incoming) addr=10.0.0.6:58624 peer=-RZ0001-bd812f35
+19:51:21.499 [l1] connected (incoming) addr=10.0.0.7:43366 peer=-RZ0001-f96c61f1
+19:51:21.499 [l1] connected (incoming) addr=10.0.0.8:52896 peer=-RZ0001-754b5fbf
+19:51:21.501 [l1] connected (incoming) addr=10.0.0.9:55982 peer=-RZ0001-02d42c91
+19:51:21.501 [l1] connected (incoming) addr=10.0.0.10:48852 peer=-RZ0001-eb701fec
+19:51:23.478 [l1] duplicate peer=-RZ0001-e97b8ae8: closed incoming (10.0.0.2:36412), kept outgoing (10.0.0.2:6881)
+19:51:23.495 [l1] duplicate peer=-RZ0001-eb701fec: closed incoming (10.0.0.10:48852), kept outgoing (10.0.0.10:6889)
+19:51:23.495 [l1] connected (outgoing) addr=10.0.0.10:6889 peer=-RZ0001-eb701fec
+19:51:23.495 [l1] duplicate peer=-RZ0001-02d42c91: closed outgoing (10.0.0.9:6888), kept incoming (10.0.0.9:55982)
+19:51:23.496 [l1] duplicate peer=-RZ0001-bd812f35: closed incoming (10.0.0.6:58624), kept outgoing (10.0.0.6:6885)
+19:51:23.496 [l1] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-bd812f35
+19:51:23.496 [l1] duplicate peer=-RZ0001-f96c61f1: closed incoming (10.0.0.7:43366), kept outgoing (10.0.0.7:6886)
+19:51:23.496 [l1] connected (outgoing) addr=10.0.0.7:6886 peer=-RZ0001-f96c61f1
+19:51:23.496 [l1] duplicate peer=-RZ0001-754b5fbf: closed incoming (10.0.0.8:52896), kept outgoing (10.0.0.8:6887)
+19:51:23.496 [l1] connected (outgoing) addr=10.0.0.8:6887 peer=-RZ0001-754b5fbf
+19:51:23.496 [l1] duplicate peer=-RZ0001-6de00eca: closed incoming (10.0.0.4:37670), kept outgoing (10.0.0.4:6883)
+19:51:23.496 [l1] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-6de00eca
+19:51:23.496 [l1] duplicate peer=-RZ0001-49c1b367: closed incoming (10.0.0.5:60324), kept outgoing (10.0.0.5:6884)
+19:51:23.496 [l1] connected (outgoing) addr=10.0.0.5:6884 peer=-RZ0001-49c1b367
+19:54:17.305 [l1] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:65 disconnect:0 timeout:0} rechokes=58

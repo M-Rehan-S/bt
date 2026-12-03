@@ -1,0 +1,22 @@
+19:51:21.499 [l5] connected (outgoing) addr=10.0.0.6:6885 peer=-RZ0001-bd812f35
+19:51:21.499 [l5] connected (outgoing) addr=10.0.0.3:6882 peer=-RZ0001-17d1c040
+19:51:21.499 [l5] connected (outgoing) addr=10.0.0.4:6883 peer=-RZ0001-6de00eca
+19:51:21.499 [l5] connected (outgoing) addr=10.0.0.5:6884 peer=-RZ0001-49c1b367
+19:51:21.500 [l5] connected (incoming) addr=10.0.0.8:40026 peer=-RZ0001-754b5fbf
+19:51:21.500 [l5] connected (incoming) addr=10.0.0.9:52440 peer=-RZ0001-02d42c91
+19:51:21.501 [l5] connected (incoming) addr=10.0.0.10:51488 peer=-RZ0001-eb701fec
+19:51:21.528 [l5] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-e97b8ae8
+19:51:23.478 [l5] duplicate peer=-RZ0001-e97b8ae8: closed outgoing (10.0.0.2:6881), kept incoming (10.0.0.2:59808)
+19:51:23.478 [l5] connected (incoming) addr=10.0.0.2:59808 peer=-RZ0001-e97b8ae8
+19:51:23.495 [l5] duplicate peer=-RZ0001-17d1c040: closed outgoing (10.0.0.3:6882), kept incoming (10.0.0.3:42574)
+19:51:23.495 [l5] connected (incoming) addr=10.0.0.3:42574 peer=-RZ0001-17d1c040
+19:51:23.496 [l5] duplicate peer=-RZ0001-49c1b367: closed outgoing (10.0.0.5:6884), kept incoming (10.0.0.5:43922)
+19:51:23.496 [l5] connected (incoming) addr=10.0.0.5:43922 peer=-RZ0001-49c1b367
+19:51:23.496 [l5] duplicate peer=-RZ0001-6de00eca: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:43782)
+19:51:23.496 [l5] connected (incoming) addr=10.0.0.4:43782 peer=-RZ0001-6de00eca
+19:51:23.497 [l5] duplicate peer=-RZ0001-bd812f35: closed outgoing (10.0.0.6:6885), kept incoming (10.0.0.6:37052)
+19:51:23.497 [l5] connected (incoming) addr=10.0.0.6:37052 peer=-RZ0001-bd812f35
+19:51:23.498 [l5] duplicate peer=-RZ0001-02d42c91: closed outgoing (10.0.0.9:6888), kept incoming (10.0.0.9:52440)
+19:51:23.498 [l5] duplicate peer=-RZ0001-eb701fec: closed outgoing (10.0.0.10:6889), kept incoming (10.0.0.10:51488)
+19:51:23.498 [l5] duplicate peer=-RZ0001-754b5fbf: closed outgoing (10.0.0.8:6887), kept incoming (10.0.0.8:40026)
+19:54:17.304 [l5] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:70 disconnect:0 timeout:0} rechokes=58

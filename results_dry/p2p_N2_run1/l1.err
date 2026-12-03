@@ -1,0 +1,11 @@
+19:57:10.784 [l1] connected (outgoing) addr=10.0.0.2:6881 peer=-RZ0001-a2ece0fb
+19:57:10.785 [l1] connected (incoming) addr=10.0.0.4:51308 peer=-RZ0001-0a7634db
+19:57:10.893 [l1] rechoke: unchoked=[-RZ0001-0a7634db] interested=1
+19:57:11.314 [l1] rechoke: unchoked=[] interested=0
+19:57:11.548 [l1] rechoke: unchoked=[-RZ0001-0a7634db] interested=1
+19:57:12.765 [l1] duplicate peer=-RZ0001-a2ece0fb: closed incoming (10.0.0.2:59380), kept outgoing (10.0.0.2:6881)
+19:57:12.870 [l1] duplicate peer=-RZ0001-0a7634db: closed outgoing (10.0.0.4:6883), kept incoming (10.0.0.4:51308)
+19:57:48.804 [l1] rechoke: unchoked=[] interested=0
+19:57:48.804 [l1] rechoke: unchoked=[-RZ0001-0a7634db] interested=1
+19:57:49.528 [l1] rechoke: unchoked=[] interested=0
+19:57:50.075 [l1] shutdown: discarded_blocks={malformed:0 out_of_range:0 piece_done:0 invalid_block:0 duplicate:0} released_blocks={choke:5 disconnect:0 timeout:0} rechokes=13

@@ -1,4 +1,4 @@
-.PHONY: build test race localtest bench bench-dry status
+.PHONY: build test race localtest bench bench-dry status analyze
 
 build:
 	mkdir -p bin
@@ -25,3 +25,6 @@ bench-dry:
 
 status:
 	python3 harness/run_matrix.py --status
+
+analyze:
+	python3 harness/analyze.py

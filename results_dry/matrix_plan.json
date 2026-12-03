@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "arguments": {
+    "ns": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "modes": [
+      "cs",
+      "p2p"
+    ],
+    "reps": 1,
+    "seed": 1,
+    "runner": "/home/muhammad-rehan-siddiqui/Uni5thSemester/ComputerNetwork/Project/bt/harness/run_one.py",
+    "max_retries": 2,
+    "cooldown": 3
+  },
+  "runs": [
+    {
+      "index": 1,
+      "rep": 1,
+      "mode": "cs",
+      "n": 4,
+      "run": 1
+    },
+    {
+      "index": 2,
+      "rep": 1,
+      "mode": "p2p",
+      "n": 8,
+      "run": 1
+    },
+    {
+      "index": 3,
+      "rep": 1,
+      "mode": "cs",
+      "n": 8,
+      "run": 1
+    },
+    {
+      "index": 4,
+      "rep": 1,
+      "mode": "p2p",
+      "n": 4,
+      "run": 1
+    },
+    {
+      "index": 5,
+      "rep": 1,
+      "mode": "p2p",
+      "n": 16,
+      "run": 1
+    },
+    {
+      "index": 6,
+      "rep": 1,
+      "mode": "p2p",
+      "n": 2,
+      "run": 1
+    },
+    {
+      "index": 7,
+      "rep": 1,
+      "mode": "cs",
+      "n": 16,
+      "run": 1
+    },
+    {
+      "index": 8,
+      "rep": 1,
+      "mode": "cs",
+      "n": 2,
+      "run": 1
+    }
+  ]
+}
